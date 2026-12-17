@@ -7,8 +7,9 @@ interface AuthSubmitProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
 }
 
 /**
- * CTA primária dos ecrãs de entrada: ember sólido com flair radial GSAP,
- * texto rolante 3D quando rótulo é string, e cursor "_" enquanto espera (aria-busy).
+ * CTA primária dos ecrãs de entrada: animações gratuitas React Bits
+ * (StarBorder + GlareHover + DecryptedText + ClickSpark global, sem magnetismo)
+ * e cursor "_" enquanto espera (aria-busy).
  */
 export function AuthSubmit({
   pending,
@@ -34,14 +35,13 @@ export function AuthSubmit({
         .join(" ")}
       {...props}
     >
-      <span aria-hidden="true" className="gsap-btn-flair" />
-      <span className="gsap-btn-inner">
+      <span aria-hidden="true" className="rb-star-top" />
+      <span aria-hidden="true" className="rb-star-bottom" />
+      <span aria-hidden="true" className="rb-glare-sheen" />
+      <span className="rb-btn-inner">
         {isLabel ? (
-          <span className="gsap-roll-mask">
-            <span className="gsap-roll-a">{children}</span>
-            <span aria-hidden="true" className="gsap-roll-b">
-              {children}
-            </span>
+          <span className="rb-decrypt-label" data-rb-text={children}>
+            {children}
           </span>
         ) : (
           children

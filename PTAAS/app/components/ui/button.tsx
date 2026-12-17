@@ -139,8 +139,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ].join(" ")}
         {...props}
       >
-        <span aria-hidden="true" className="gsap-btn-flair" />
-        <span className="gsap-btn-inner">{children}</span>
+        {variant !== "ghost" ? (
+          <>
+            <span aria-hidden="true" className="rb-star-top" />
+            <span aria-hidden="true" className="rb-star-bottom" />
+          </>
+        ) : null}
+        <span aria-hidden="true" className="rb-glare-sheen" />
+        <span className="rb-btn-inner">{children}</span>
         {loading ? (
           <span aria-hidden="true" className="cursor-blink pointer-events-none absolute right-1.5 top-1/2 z-10 -translate-y-1/2" />
         ) : null}

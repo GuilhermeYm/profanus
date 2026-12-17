@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import { Chakra_Petch, IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider, type Theme } from "@/components/ui/theme";
-import { GsapButtonRuntime } from "@/components/ui/gsap-button-runtime";
+import { ReactBitsButtonRuntime } from "@/components/ui/reactbits-button-runtime";
 import { OG_BASE, publicBaseUrl, twitterFrom } from "@/lib/site";
 import "./globals.css";
 
@@ -72,7 +72,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-dvh bg-ink font-sans text-text antialiased">
         <ThemeProvider initialTheme={theme}>
           {children}
-          <GsapButtonRuntime />
+          <ReactBitsButtonRuntime />
         </ThemeProvider>
       </body>
     </html>

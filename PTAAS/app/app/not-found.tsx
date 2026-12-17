@@ -27,7 +27,6 @@ export default function NotFound() {
           </p>
           <Link
             href="/"
-            data-magnetic="strong"
             className="pf-btn pf-btn-primary cta-chamfer inline-flex h-11 w-fit items-center gap-2.5 border border-ember bg-ember px-5 font-mono text-micro font-semibold uppercase text-on-ember active:bg-blood active:text-on-blood"
           >
             <GsapButtonContent label="Voltar ao início" icon="right" iconSize={15} />

@@ -46,14 +46,12 @@ export function Hero() {
             <div className="mt-8 flex flex-col gap-4 font-mono text-body font-semibold uppercase min-[769px]:flex-row">
               <Link
                 href="/registro"
-                data-magnetic="strong"
                 className="pf-btn pf-btn-primary cta-chamfer inline-flex h-13 w-full items-center justify-center gap-5 bg-ember px-6 text-on-ember active:bg-blood active:text-on-blood min-[769px]:w-auto"
               >
                 <GsapButtonContent label="Criar conta" icon="right" iconSize={18} />
               </Link>
               <a
                 href="#planos"
-                data-magnetic="strong"
                 className="pf-btn pf-btn-outline inline-flex h-13 w-full items-center justify-center gap-5 border border-void-600 bg-void-900/90 px-6 text-alabaster-100 hover-fine:border-ember min-[769px]:w-auto"
               >
                 <GsapButtonContent label="Ver planos" icon="down" iconSize={16} />

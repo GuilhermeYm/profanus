@@ -73,11 +73,13 @@ export function RelayIcon({
 }
 
 /**
- * Estrutura interna padrão dos botões GSAP:
- * - `.gsap-btn-flair`: esfera radial ancorada na coordenada exata de entrada/saída do cursor.
- * - `.gsap-btn-inner`: camada secundária de parallax magnético com texto rolante 3D e ícone.
+ * Estrutura interna padrão dos botões com animações gratuitas do React Bits
+ * (sem efeito magnético):
+ * - `.rb-star-top` / `.rb-star-bottom`: StarBorder percorrendo as bordas.
+ * - `.rb-glare-sheen`: GlareHover diagonal no hover.
+ * - `.rb-decrypt-label`: DecryptedText sequencial no hover + RelayIcon CSS.
  */
-export function GsapButtonContent({
+export function ReactBitsButtonContent({
   label,
   icon,
   iconSize = 18,
@@ -90,13 +92,12 @@ export function GsapButtonContent({
 }) {
   return (
     <>
-      <span aria-hidden="true" className="gsap-btn-flair" />
-      <span className="gsap-btn-inner">
-        <span className="gsap-roll-mask">
-          <span className="gsap-roll-a">{label}</span>
-          <span aria-hidden="true" className="gsap-roll-b">
-            {label}
-          </span>
+      <span aria-hidden="true" className="rb-star-top" />
+      <span aria-hidden="true" className="rb-star-bottom" />
+      <span aria-hidden="true" className="rb-glare-sheen" />
+      <span className="rb-btn-inner">
+        <span className="rb-decrypt-label" data-rb-text={label}>
+          {label}
         </span>
         {icon ? <RelayIcon kind={icon} size={iconSize} className={iconClassName} /> : null}
       </span>
@@ -105,11 +106,15 @@ export function GsapButtonContent({
 }
 
 /** Variante para botões só com ícone (ex.: controles de carrossel). */
-export function GsapIconButtonContent({ children }: { children: ReactNode }) {
+export function ReactBitsIconButtonContent({ children }: { children: ReactNode }) {
   return (
     <>
-      <span aria-hidden="true" className="gsap-btn-flair" />
-      <span className="gsap-btn-inner">{children}</span>
+      <span aria-hidden="true" className="rb-star-top" />
+      <span aria-hidden="true" className="rb-star-bottom" />
+      <span aria-hidden="true" className="rb-glare-sheen" />
+      <span className="rb-btn-inner">{children}</span>
     </>
   );
 }
+
+export { ReactBitsButtonContent as GsapButtonContent, ReactBitsIconButtonContent as GsapIconButtonContent };

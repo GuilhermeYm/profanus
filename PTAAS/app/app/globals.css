@@ -874,83 +874,165 @@ code {
 }
 
 /* ------------------------------------------------------------------ */
-/* Sistema GSAP de botões: flair radial no cursor + inversão + 3D roll */
+/* Sistema React Bits (Free) de botões: GlareHover + StarBorder +     */
+/* DecryptedText + ClickSpark global (sem efeitos magnéticos)         */
 /* ------------------------------------------------------------------ */
 .btn,
 .pf-btn {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  will-change: transform;
   transition:
-    color 220ms var(--ease-out),
-    border-color 220ms var(--ease-out),
+    color 200ms var(--ease-out),
+    border-color 200ms var(--ease-out),
     box-shadow 220ms var(--ease-out),
-    background-color 180ms var(--ease-out);
+    background-color 180ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.btn:active:not(:disabled):not([aria-disabled="true"]),
+.pf-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.97);
 }
 
 .pf-btn-primary {
-  border: 2px solid var(--color-ember);
+  border: 1.5px solid var(--color-ember);
 }
 
-.gsap-btn-flair {
+/* React Bits GlareHover: faixa especular diagonal (GPU transform) */
+.rb-glare-wrap {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+}
+
+.rb-glare-sheen {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 0;
-  height: 0;
-  border-radius: 9999px;
-  pointer-events: none;
-  z-index: 0;
-  transform: translate(-50%, -50%) scale(0);
-  will-change: transform;
-}
-
-.pf-btn-primary .gsap-btn-flair,
-.btn-primary .gsap-btn-flair {
-  background-color: #070608;
-}
-
-.pf-btn-outline .gsap-btn-flair,
-.btn-outline .gsap-btn-flair {
-  background-color: var(--color-ember);
-}
-
-.btn-ghost .gsap-btn-flair {
-  background-color: var(--color-surface-interactive);
-}
-
-/* Inversão de polaridade de alto contraste controlada pelo runtime GSAP */
-.pf-btn-primary[data-gsap-hover="true"],
-.btn-primary[data-gsap-hover="true"] {
-  color: var(--color-alabaster-100);
-  border-color: var(--color-ember);
-}
-
-.pf-btn-primary[data-gsap-hover="true"]::before,
-.btn-primary[data-gsap-hover="true"]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
+  inset: -40% -25%;
   z-index: 1;
   pointer-events: none;
-  box-shadow: inset 0 0 0 1.5px var(--color-ember);
+  background: linear-gradient(
+    var(--rb-glare-angle, -35deg),
+    transparent 34%,
+    color-mix(in srgb, var(--rb-glare-color, #fff2e8) 34%, transparent) 48%,
+    color-mix(in srgb, var(--rb-glare-color, #fff2e8) 54%, transparent) 50%,
+    color-mix(in srgb, var(--rb-glare-color, #fff2e8) 22%, transparent) 53%,
+    transparent 66%
+  );
+  transform: translate3d(-115%, 0, 0);
+  opacity: 0;
+  transition:
+    transform var(--rb-glare-duration, 620ms) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease-out;
+  will-change: transform, opacity;
 }
 
-.pf-btn-primary[data-gsap-hover="true"] .pf-relay,
-.pf-btn-primary[data-gsap-hover="true"] .pf-enter-arrow,
-.pf-btn-primary[data-gsap-hover="true"] .btn-icon,
-.btn-primary[data-gsap-hover="true"] .btn-icon {
-  color: var(--color-ember-text);
+.pf-btn-outline .rb-glare-sheen,
+.btn-outline .rb-glare-sheen,
+.btn-ghost .rb-glare-sheen {
+  --rb-glare-color: var(--color-ember-hot, #ff7a45);
 }
 
-.pf-btn-outline[data-gsap-hover="true"],
-.btn-outline[data-gsap-hover="true"] {
-  color: var(--color-on-ember);
-  border-color: var(--color-ember);
+/* React Bits StarBorder: feixes luminosos percorrendo topo e base */
+@keyframes rb-star-movement-bottom {
+  0% {
+    transform: translate3d(0%, 0%, 0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-100%, 0%, 0);
+    opacity: 0.12;
+  }
 }
 
-.gsap-btn-inner {
+@keyframes rb-star-movement-top {
+  0% {
+    transform: translate3d(0%, 0%, 0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(100%, 0%, 0);
+    opacity: 0.12;
+  }
+}
+
+.rb-star-border {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+}
+
+.rb-star-inner {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.rb-star-top,
+.rb-star-bottom {
+  position: absolute;
+  width: 160%;
+  height: 2px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+  will-change: transform, opacity;
+}
+
+.rb-star-top {
+  top: 0;
+  left: -100%;
+  background: radial-gradient(
+    ellipse at center,
+    var(--rb-star-color, #ffe4d6) 0%,
+    var(--color-ember-hot, #ff7a45) 36%,
+    transparent 72%
+  );
+  animation: rb-star-movement-top var(--rb-star-speed, 4.6s) linear infinite alternate;
+}
+
+.rb-star-bottom {
+  bottom: 0;
+  right: -100%;
+  background: radial-gradient(
+    ellipse at center,
+    var(--rb-star-color, #ffe4d6) 0%,
+    var(--color-ember-hot, #ff7a45) 36%,
+    transparent 72%
+  );
+  animation: rb-star-movement-bottom var(--rb-star-speed, 4.6s) linear infinite alternate;
+}
+
+.pf-btn-primary > .rb-star-top,
+.pf-btn-primary > .rb-star-bottom,
+.btn-primary > .rb-star-top,
+.btn-primary > .rb-star-bottom {
+  opacity: 0.85;
+}
+
+.pf-btn-outline > .rb-star-top,
+.pf-btn-outline > .rb-star-bottom,
+.btn-outline > .rb-star-top,
+.btn-outline > .rb-star-bottom {
+  --rb-star-color: var(--color-ember, #ec2f24);
+  opacity: 0.25;
+}
+
+.btn:disabled > .rb-star-top,
+.btn:disabled > .rb-star-bottom,
+.pf-btn:disabled > .rb-star-top,
+.pf-btn:disabled > .rb-star-bottom,
+.btn[aria-disabled="true"] > .rb-star-top,
+.btn[aria-disabled="true"] > .rb-star-bottom {
+  opacity: 0;
+  animation: none;
+}
+
+.rb-btn-inner {
   position: relative;
   z-index: 2;
   display: inline-flex;
@@ -958,64 +1040,112 @@ code {
   justify-content: center;
   gap: inherit;
   pointer-events: none;
-  will-change: transform;
 }
 
-/* Texto rolante 3D direcional por caractere */
-.gsap-roll-mask {
-  position: relative;
-  display: inline-grid;
-  overflow: hidden;
-  line-height: 1.15;
-  perspective: 320px;
-}
-
-.gsap-roll-a,
-.gsap-roll-b {
-  grid-area: 1 / 1;
+.rb-decrypt-label {
   display: inline-block;
   white-space: nowrap;
-  transform-style: preserve-3d;
+  font-variant-numeric: tabular-nums;
 }
 
-.gsap-roll-b {
-  transform: translate3d(0, 118%, 0);
-}
-
-.gsap-ch {
-  display: inline-block;
-  will-change: transform;
-  transform-origin: 50% 50%;
-}
-
-/* Coreografia de ícone em revezamento (dirigida por GSAP) */
+/* Coreografia de ícone em revezamento (CSS puro, sem magnetismo) */
 .pf-relay {
   position: relative;
   display: inline-grid;
   place-items: center;
   overflow: hidden;
   flex-shrink: 0;
-  transition: color 220ms var(--ease-out);
+  transition: color 200ms var(--ease-out);
 }
 .pf-relay-a,
 .pf-relay-b {
   grid-area: 1 / 1;
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease-out;
   will-change: transform, opacity;
 }
 .pf-relay-right .pf-relay-b {
+  transform: translate3d(-125%, 0, 0);
   opacity: 0;
 }
 .pf-relay-down .pf-relay-b {
+  transform: translate3d(0, -125%, 0);
   opacity: 0;
 }
 .pf-relay-diag .pf-relay-b {
+  transform: translate3d(-115%, 115%, 0);
   opacity: 0;
 }
 .pf-enter-arrow {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .pf-btn:hover:not(:disabled):not([aria-disabled="true"]) > .rb-glare-sheen,
+  .btn:hover:not(:disabled):not([aria-disabled="true"]) > .rb-glare-sheen,
+  .rb-glare-wrap:hover > .rb-glare-sheen {
+    opacity: 1;
+    transform: translate3d(115%, 0, 0);
+  }
+
+  .pf-btn-primary:hover:not(:disabled):not([aria-disabled="true"]),
+  .btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: var(--color-ember-hot);
+    border-color: var(--color-ember-hot);
+    box-shadow: 0 0 22px -6px color-mix(in srgb, var(--color-ember) 65%, transparent);
+  }
+
+  .pf-btn-outline:hover:not(:disabled):not([aria-disabled="true"]),
+  .btn-outline:hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: color-mix(in srgb, var(--color-ember) 12%, var(--color-void-900));
+    border-color: var(--color-ember);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ember) 35%, transparent);
+  }
+
+  .pf-btn-outline:hover:not(:disabled):not([aria-disabled="true"]) > .rb-star-top,
+  .pf-btn-outline:hover:not(:disabled):not([aria-disabled="true"]) > .rb-star-bottom,
+  .btn-outline:hover:not(:disabled):not([aria-disabled="true"]) > .rb-star-top,
+  .btn-outline:hover:not(:disabled):not([aria-disabled="true"]) > .rb-star-bottom {
+    opacity: 0.95;
+  }
+
+  .pf-btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-relay-right .pf-relay-a,
+  .btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-relay-right .pf-relay-a {
+    transform: translate3d(125%, 0, 0);
+    opacity: 0;
+  }
+  .pf-btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-relay-right .pf-relay-b,
+  .btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-relay-right .pf-relay-b {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  .pf-btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-relay-down .pf-relay-a,
+  .btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-relay-down .pf-relay-a {
+    transform: translate3d(0, 125%, 0);
+    opacity: 0;
+  }
+  .pf-btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-relay-down .pf-relay-b,
+  .btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-relay-down .pf-relay-b {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  .pf-btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-relay-diag .pf-relay-a,
+  .btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-relay-diag .pf-relay-a {
+    transform: translate3d(115%, -115%, 0);
+    opacity: 0;
+  }
+  .pf-btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-relay-diag .pf-relay-b,
+  .btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-relay-diag .pf-relay-b {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  .pf-btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-enter-arrow,
+  .btn:hover:not(:disabled):not([aria-disabled="true"]) .pf-enter-arrow {
+    transform: translate3d(3px, 0, 0);
+  }
+
   .group:hover .btn-icon-arrow-right {
     transform: translateX(2.5px);
   }
@@ -1033,7 +1163,7 @@ code {
   }
 }
 .btn-icon {
-  transition: transform 140ms var(--ease-snap), color 220ms var(--ease-out);
+  transition: transform 140ms var(--ease-snap), color 200ms var(--ease-out);
 }
 @keyframes btn-drop {
   0% {
@@ -1060,6 +1190,7 @@ code {
   }
   .btn:active:not(:disabled):not([aria-disabled="true"]),
   .pf-btn:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
     opacity: 0.84;
   }
   .pf-btn-primary:hover:not(:disabled) {
@@ -1069,13 +1200,18 @@ code {
     background-color: var(--color-void-850);
     border-color: var(--color-ember);
   }
-  .gsap-btn-flair,
-  .gsap-roll-b,
+  .rb-glare-sheen,
+  .rb-star-top,
+  .rb-star-bottom,
   .pf-relay-b {
     display: none;
+    animation: none;
   }
+  .pf-relay-a,
+  .pf-enter-arrow,
   .btn-icon {
     transition: none;
+    transform: none;
   }
   .group:hover .btn-dl-arrow {
     animation: none;
