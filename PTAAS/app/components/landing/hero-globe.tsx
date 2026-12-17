@@ -1,47 +1,21 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+import gsap from "gsap";
 import { LAND_MASK_B64, LAND_MASK_H, LAND_MASK_W } from "./hero-globe-data";
 
-type Vec3 = [number, number, number];
-
-interface Hub {
-  name: string;
-  lat: number;
-  lon: number;
-  pos: Vec3;
-  phase: number;
-}
-
-interface ArcDef {
-  from: number;
-  to: number;
-  speed: number;
-  offset: number;
-  altitude: number;
-  points: Vec3[];
-}
-
-interface Star {
-  x: number;
-  y: number;
-  r: number;
-  alpha: number;
-  drift: number;
-  phase: number;
-}
-
 const DEG2RAD = Math.PI / 180;
+const GLOBE_R = 1.0;
 
-function latLonToVec3(lat: number, lon: number): Vec3 {
-  const phi = (90 - lat) * DEG2RAD;
-  const theta = (lon + 180) * DEG2RAD;
-  const sinPhi = Math.sin(phi);
-  return [
-    -sinPhi * Math.cos(theta),
-    Math.cos(phi),
-    sinPhi * Math.sin(theta),
-  ];
+function latLonToVec3(latDeg: number, lonDeg: number, r = GLOBE_R): THREE.Vector3 {
+  const lat = latDeg * DEG2RAD;
+  const lon = lonDeg * DEG2RAD;
+  return new THREE.Vector3(
+    r * Math.cos(lat) * Math.sin(lon),
+    r * Math.sin(lat),
+    r * Math.cos(lat) * Math.cos(lon),
+  );
 }
 
 function decodeLandMask(): Uint8Array {
@@ -66,30 +40,29 @@ function isLand(mask: Uint8Array, lat: number, lon: number): boolean {
   return (((mask[idx >> 3] ?? 0) >> (idx & 7)) & 1) === 1;
 }
 
-function buildLandDots(totalSamples = 11000): Float32Array {
+function sampleLandPoints(totalSamples = 28000): THREE.Vector3[] {
   const mask = decodeLandMask();
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  const coords: number[] = [];
+  const points: THREE.Vector3[] = [];
 
   for (let i = 0; i < totalSamples; i++) {
-    const y = 1 - (i / (totalSamples - 1)) * 2;
-    const radius = Math.sqrt(Math.max(0, 1 - y * y));
+    const uy = 1 - (i / (totalSamples - 1)) * 2;
+    const ringR = Math.sqrt(Math.max(0, 1 - uy * uy));
     const theta = goldenAngle * i;
-    const x = Math.cos(theta) * radius;
-    const z = Math.sin(theta) * radius;
+    const ux = Math.cos(theta) * ringR;
+    const uz = Math.sin(theta) * ringR;
 
-    const lat = Math.asin(y) / DEG2RAD;
-    const lon = Math.atan2(z, -x) / DEG2RAD - 180;
-    const normLon = ((lon + 540) % 360) - 180;
+    const lat = Math.asin(uy) / DEG2RAD;
+    const lon = Math.atan2(ux, uz) / DEG2RAD;
 
-    if (isLand(mask, lat, normLon)) {
-      coords.push(x, y, z);
+    if (isLand(mask, lat, lon)) {
+      points.push(new THREE.Vector3(ux, uy, uz));
     }
   }
-  return new Float32Array(coords);
+  return points;
 }
 
-const RAW_HUBS: Array<[string, number, number]> = [
+const RAW_HUBS: ReadonlyArray<readonly [string, number, number]> = [
   ["São Paulo", -23.55, -46.63],
   ["New York", 40.71, -74.0],
   ["San Francisco", 37.77, -122.42],
@@ -104,541 +77,703 @@ const RAW_HUBS: Array<[string, number, number]> = [
   ["Sydney", -33.87, 151.21],
 ];
 
-const HUBS: Hub[] = RAW_HUBS.map(([name, lat, lon], i) => ({
-  name,
-  lat,
-  lon,
-  pos: latLonToVec3(lat, lon),
-  phase: i * 0.87,
-}));
-
-const ARC_PAIRS: Array<[number, number, number, number]> = [
-  [0, 1, 0.22, 0.0], // São Paulo -> New York
-  [1, 3, 0.26, 0.17], // New York -> London
-  [3, 0, 0.19, 0.34], // London -> São Paulo
-  [2, 1, 0.28, 0.51], // SF -> NY
-  [4, 7, 0.23, 0.68], // Frankfurt -> Lagos
-  [0, 5, 0.21, 0.82], // São Paulo -> Madrid
-  [6, 3, 0.2, 0.12], // Bogotá -> London
-  [4, 10, 0.18, 0.44], // Frankfurt -> Singapore
-  [10, 9, 0.25, 0.61], // Singapore -> Tokyo
-  [9, 2, 0.17, 0.77], // Tokyo -> SF
-  [7, 8, 0.24, 0.29], // Lagos -> Cape Town
-  [10, 11, 0.22, 0.91], // Singapore -> Sydney
+const ROUTES: ReadonlyArray<readonly [number, number]> = [
+  [0, 1],  // São Paulo -> New York
+  [1, 3],  // New York -> London
+  [3, 0],  // London -> São Paulo
+  [0, 5],  // São Paulo -> Madrid
+  [6, 1],  // Bogotá -> New York
+  [4, 7],  // Frankfurt -> Lagos
+  [2, 1],  // San Francisco -> New York
+  [5, 6],  // Madrid -> Bogotá
+  [7, 8],  // Lagos -> Cape Town
+  [4, 10], // Frankfurt -> Singapore
+  [10, 9], // Singapore -> Tokyo
+  [9, 2],  // Tokyo -> San Francisco
+  [10, 11],// Singapore -> Sydney
+  [3, 4],  // London -> Frankfurt
 ];
 
-function buildArcs(): ArcDef[] {
-  const segments = 36;
-  return ARC_PAIRS.map(([from, to, speed, offset]) => {
-    const a = HUBS[from]!.pos;
-    const b = HUBS[to]!.pos;
-    const dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
-    const omega = Math.acos(dot);
-    const sinOmega = Math.sin(omega) || 1;
-    const altitude = 0.14 + (omega / Math.PI) * 0.22;
-    const points: Vec3[] = [];
+const CORE_VERT = `
+  varying vec3 vNormal;
+  varying vec3 vViewPos;
+  void main() {
+    vNormal = normalize(normalMatrix * normal);
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = -mvPos.xyz;
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
 
-    for (let i = 0; i <= segments; i++) {
-      const t = i / segments;
-      const wA = Math.sin((1 - t) * omega) / sinOmega;
-      const wB = Math.sin(t * omega) / sinOmega;
-      const lift = 1 + Math.sin(t * Math.PI) * altitude;
-      points.push([
-        (a[0] * wA + b[0] * wB) * lift,
-        (a[1] * wA + b[1] * wB) * lift,
-        (a[2] * wA + b[2] * wB) * lift,
-      ]);
+const CORE_FRAG = `
+  varying vec3 vNormal;
+  varying vec3 vViewPos;
+  void main() {
+    vec3 N = normalize(vNormal);
+    vec3 V = normalize(vViewPos);
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float fresnel = pow(1.0 - ndv, 2.7);
+    float rim = pow(1.0 - ndv, 7.2);
+    vec3 core = vec3(0.020, 0.014, 0.022);
+    vec3 limb = vec3(0.30, 0.028, 0.052);
+    vec3 edge = vec3(1.0, 0.165, 0.212);
+    vec3 col = mix(core, limb, fresnel) + edge * rim * 0.62;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+const CORONA_VERT = `
+  varying vec3 vNormal;
+  void main() {
+    vNormal = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const CORONA_FRAG = `
+  uniform float uOpacity;
+  varying vec3 vNormal;
+  void main() {
+    float intensity = pow(clamp(0.64 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0, 1.0), 2.7);
+    vec3 col = mix(vec3(0.55, 0.035, 0.075), vec3(1.0, 0.165, 0.212), intensity);
+    gl_FragColor = vec4(col * intensity * uOpacity, intensity * uOpacity);
+  }
+`;
+
+const DOTS_VERT = `
+  uniform vec3 uWavePos[3];
+  uniform float uWaveProg[3];
+  varying vec2 vUv;
+  varying float vFacing;
+  varying float vShock;
+  void main() {
+    vUv = uv;
+    vec3 instCenter = normalize((instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
+
+    float shock = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float p = uWaveProg[i];
+      if (p > 0.001 && p < 0.999) {
+        float dist = distance(instCenter, uWavePos[i]);
+        float radius = p * 0.44;
+        float band = 1.0 - smoothstep(0.0, 0.085, abs(dist - radius));
+        shock = max(shock, band * (1.0 - p));
+      }
     }
-    return { from, to, speed, offset, altitude, points };
-  });
+    vShock = shock;
+
+    vec3 scaledPos = position * (1.0 + shock * 0.55);
+    vec4 worldLocal = instanceMatrix * vec4(scaledPos, 1.0);
+    vec4 mvPos = modelViewMatrix * worldLocal;
+    vec3 viewNormal = normalize(normalMatrix * instCenter);
+    vFacing = clamp(dot(viewNormal, normalize(-mvPos.xyz)), 0.0, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const DOTS_FRAG = `
+  varying vec2 vUv;
+  varying float vFacing;
+  varying float vShock;
+  void main() {
+    float d = length(vUv - vec2(0.5));
+    float disc = smoothstep(0.5, 0.30, d);
+    if (disc < 0.02) discard;
+
+    vec3 limbCol = vec3(0.60, 0.06, 0.105);
+    vec3 frontCol = vec3(1.0, 0.185, 0.235);
+    vec3 flashCol = vec3(1.0, 0.90, 0.92);
+    vec3 col = mix(limbCol, frontCol, smoothstep(0.06, 0.78, vFacing));
+    col = mix(col, flashCol, clamp(vShock * 0.85, 0.0, 1.0));
+    float alpha = disc * (0.44 + 0.54 * smoothstep(0.0, 0.65, vFacing) + vShock * 0.35);
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+  }
+`;
+
+const ARC_VERT = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const ARC_FRAG = `
+  uniform float uHead;
+  uniform float uTail;
+  uniform float uGhost;
+  varying vec2 vUv;
+  void main() {
+    float t = vUv.x;
+    float ghostAlpha = uGhost * 0.14 * sin(t * 3.14159265);
+
+    float span = max(0.001, uHead - uTail);
+    float inFront = smoothstep(uHead + 0.015, uHead - 0.025, t);
+    float inBack = smoothstep(uTail - 0.01, uTail + span * 0.55, t);
+    float pulse = inFront * inBack * step(0.002, span);
+
+    float tipHeat = smoothstep(uHead - 0.14, uHead - 0.01, t) * pulse;
+    vec3 baseRed = vec3(0.98, 0.14, 0.20);
+    vec3 hotTip = vec3(1.0, 0.84, 0.86);
+    vec3 col = mix(baseRed, hotTip, tipHeat * 0.82);
+
+    float alpha = clamp(ghostAlpha + pulse * 0.94, 0.0, 1.0);
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(col * (0.9 + tipHeat * 0.8), alpha);
+  }
+`;
+
+const DUST_VERT = `
+  attribute float aSize;
+  uniform float uDpr;
+  void main() {
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = aSize * uDpr * (2.6 / max(1.0, -mvPos.z));
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const DUST_FRAG = `
+  void main() {
+    float d = length(gl_PointCoord - vec2(0.5));
+    float alpha = smoothstep(0.5, 0.08, d) * 0.45;
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(1.0, 0.20, 0.26, alpha);
+  }
+`;
+
+function buildGraticuleGeometry(radius: number): THREE.BufferGeometry {
+  const verts: number[] = [];
+  const pushArc = (lat0: number, lon0: number, lat1: number, lon1: number) => {
+    const a = latLonToVec3(lat0, lon0, radius);
+    const b = latLonToVec3(lat1, lon1, radius);
+    verts.push(a.x, a.y, a.z, b.x, b.y, b.z);
+  };
+  for (let lat = -60; lat <= 60; lat += 30) {
+    for (let lon = -180; lon < 180; lon += 6) {
+      pushArc(lat, lon, lat, lon + 6);
+    }
+  }
+  for (let lon = -180; lon < 180; lon += 30) {
+    for (let lat = -84; lat < 84; lat += 6) {
+      pushArc(lat, lon, lat + 6, lon);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+  return geo;
 }
 
-function buildStars(count = 72): Star[] {
-  // Deterministic pseudo-random stars so SSR/hydration and frames are stable.
-  const stars: Star[] = [];
-  let s = 1337;
-  const rand = () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-  for (let i = 0; i < count; i++) {
-    stars.push({
-      x: rand(),
-      y: rand(),
-      r: 0.6 + rand() * 1.15,
-      alpha: 0.15 + rand() * 0.45,
-      drift: (rand() - 0.5) * 0.008,
-      phase: rand() * Math.PI * 2,
-    });
+function buildOrbitalRing(radius: number, segments = 128): THREE.BufferGeometry {
+  const verts: number[] = [];
+  for (let i = 0; i < segments; i++) {
+    const a = (i / segments) * Math.PI * 2;
+    verts.push(Math.cos(a) * radius, 0, Math.sin(a) * radius);
   }
-  return stars;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+  return geo;
+}
+
+function createFlightCurve(from: THREE.Vector3, to: THREE.Vector3): THREE.CubicBezierCurve3 {
+  const dist = from.distanceTo(to);
+  const lift = 1.0 + Math.min(0.42, 0.12 + dist * 0.21);
+  const c1 = from.clone().lerp(to, 0.32).normalize().multiplyScalar(GLOBE_R * lift);
+  const c2 = from.clone().lerp(to, 0.68).normalize().multiplyScalar(GLOBE_R * lift);
+  return new THREE.CubicBezierCurve3(
+    from.clone().normalize().multiplyScalar(GLOBE_R * 1.005),
+    c1,
+    c2,
+    to.clone().normalize().multiplyScalar(GLOBE_R * 1.005),
+  );
 }
 
 export function HeroGlobe() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d", { alpha: true });
-    if (!ctx) return;
+    const container = containerRef.current;
+    if (!container) return;
 
-    const landDots = buildLandDots(14000);
-    const arcs = buildArcs();
-    const stars = buildStars(76);
-
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let width = 680;
-    let height = 544;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
-      width = rect.width;
-      height = rect.height;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
-
-    // Initial orientation centered over the Atlantic / Americas (lon ≈ -45°).
-    let rotY = -0.78;
-    let rotX = 0.24;
-    let targetTiltX = 0.24;
-    let velocityY = 0;
-    let dragging = false;
-    let lastPointerX = 0;
-    let lastPointerY = 0;
-
-    const onPointerDown = (e: PointerEvent) => {
-      dragging = true;
-      lastPointerX = e.clientX;
-      lastPointerY = e.clientY;
-      canvas.setPointerCapture(e.pointerId);
-    };
-    const onPointerMove = (e: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-      if (dragging) {
-        const dx = e.clientX - lastPointerX;
-        const dy = e.clientY - lastPointerY;
-        lastPointerX = e.clientX;
-        lastPointerY = e.clientY;
-        rotY += dx * 0.0055;
-        velocityY = dx * 0.004;
-        targetTiltX = Math.max(-0.55, Math.min(0.65, targetTiltX + dy * 0.004));
-      } else {
-        targetTiltX = 0.24 + ny * 0.1;
-      }
-    };
-    const onPointerUp = (e: PointerEvent) => {
-      dragging = false;
-      if (canvas.hasPointerCapture(e.pointerId)) {
-        canvas.releasePointerCapture(e.pointerId);
-      }
-    };
-    const onPointerLeave = () => {
-      if (!dragging) targetTiltX = 0.24;
-    };
-
-    if (!reducedMotion) {
-      canvas.addEventListener("pointerdown", onPointerDown);
-      canvas.addEventListener("pointermove", onPointerMove);
-      canvas.addEventListener("pointerup", onPointerUp);
-      canvas.addEventListener("pointercancel", onPointerUp);
-      canvas.addEventListener("pointerleave", onPointerLeave);
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance",
+      });
+    } catch {
+      setFallback(true);
+      return;
     }
 
-    const project = (
-      x: number,
-      y: number,
-      z: number,
-      cosY: number,
-      sinY: number,
-      cosX: number,
-      sinX: number,
-      cx: number,
-      cy: number,
-      radius: number,
-    ): [number, number, number] => {
-      const x1 = x * cosY + z * sinY;
-      const z1 = -x * sinY + z * cosY;
-      const y2 = y * cosX - z1 * sinX;
-      const z2 = y * sinX + z1 * cosX;
-      return [cx + x1 * radius, cy - y2 * radius, z2];
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
+    renderer.setClearColor(0x000000, 0);
+
+    const canvas = renderer.domElement;
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.style.display = "block";
+    container.appendChild(canvas);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, 1360 / 1088, 0.1, 20);
+    camera.position.set(0, 0, 3.18);
+
+    const resize = () => {
+      const rect = container.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      camera.aspect = rect.width / rect.height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(rect.width, rect.height, false);
     };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(container);
 
-    const drawCrosshair = (x: number, y: number, size: number, alpha: number) => {
-      ctx.strokeStyle = `rgba(255, 42, 54, ${alpha})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x - size, y);
-      ctx.lineTo(x + size, y);
-      ctx.moveTo(x, y - size);
-      ctx.lineTo(x, y + size);
-      ctx.stroke();
+    // Track disposable resources for clean unmount
+    const geometries: THREE.BufferGeometry[] = [];
+    const materials: THREE.Material[] = [];
+
+    const globeGroup = new THREE.Group();
+    scene.add(globeGroup);
+
+    // 1. Solid obsidian planetary core with GLSL Fresnel rim light
+    const coreGeo = new THREE.SphereGeometry(0.996, 64, 64);
+    const coreMat = new THREE.ShaderMaterial({
+      vertexShader: CORE_VERT,
+      fragmentShader: CORE_FRAG,
+      depthWrite: true,
+    });
+    geometries.push(coreGeo);
+    materials.push(coreMat);
+    globeGroup.add(new THREE.Mesh(coreGeo, coreMat));
+
+    // 2. Outer atmospheric Fresnel corona (additive BackSide shell)
+    const coronaGeo = new THREE.SphereGeometry(1.16, 64, 64);
+    const coronaUniforms = { uOpacity: { value: reducedMotion ? 0.85 : 0.0 } };
+    const coronaMat = new THREE.ShaderMaterial({
+      vertexShader: CORONA_VERT,
+      fragmentShader: CORONA_FRAG,
+      uniforms: coronaUniforms,
+      side: THREE.BackSide,
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+    });
+    geometries.push(coronaGeo);
+    materials.push(coronaMat);
+    scene.add(new THREE.Mesh(coronaGeo, coronaMat));
+
+    // 3. Subtle 3D graticule lines
+    const graticuleGeo = buildGraticuleGeometry(1.001);
+    const graticuleMat = new THREE.LineBasicMaterial({
+      color: 0xff2a36,
+      transparent: true,
+      opacity: 0.065,
+      depthWrite: false,
+    });
+    geometries.push(graticuleGeo);
+    materials.push(graticuleMat);
+    globeGroup.add(new THREE.LineSegments(graticuleGeo, graticuleMat));
+
+    // 4. Two tilted 3D orbital gimbal rings + ambient dust particles
+    const ring1Geo = buildOrbitalRing(1.15);
+    const ring1Mat = new THREE.LineBasicMaterial({
+      color: 0xff2a36,
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
+    });
+    const ring1 = new THREE.LineLoop(ring1Geo, ring1Mat);
+    ring1.rotation.set(0.42, 0.2, 0.24);
+    geometries.push(ring1Geo);
+    materials.push(ring1Mat);
+    scene.add(ring1);
+
+    const ring2Geo = buildOrbitalRing(1.22);
+    const ring2Mat = new THREE.LineBasicMaterial({
+      color: 0xff2a36,
+      transparent: true,
+      opacity: 0.075,
+      depthWrite: false,
+    });
+    const ring2 = new THREE.LineLoop(ring2Geo, ring2Mat);
+    ring2.rotation.set(-0.58, -0.3, -0.18);
+    geometries.push(ring2Geo);
+    materials.push(ring2Mat);
+    scene.add(ring2);
+
+    // Deterministic ambient dust field
+    const dustCount = 96;
+    const dustPos = new Float32Array(dustCount * 3);
+    const dustSize = new Float32Array(dustCount);
+    let seed = 4242;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
     };
+    for (let i = 0; i < dustCount; i++) {
+      const r = 1.24 + rand() * 0.75;
+      const theta = rand() * Math.PI * 2;
+      const phi = Math.acos(2 * rand() - 1);
+      dustPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      dustPos[i * 3 + 1] = r * Math.cos(phi);
+      dustPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      dustSize[i] = 1.4 + rand() * 2.2;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+    dustGeo.setAttribute("aSize", new THREE.BufferAttribute(dustSize, 1));
+    const dustMat = new THREE.ShaderMaterial({
+      vertexShader: DUST_VERT,
+      fragmentShader: DUST_FRAG,
+      uniforms: { uDpr: { value: dpr } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    geometries.push(dustGeo);
+    materials.push(dustMat);
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustPoints);
 
-    const renderFrame = (timeSec: number) => {
-      ctx.clearRect(0, 0, width, height);
-
-      const cx = width * 0.52;
-      const cy = height * 0.5;
-      const radius = Math.min(width, height) * 0.37;
-
-      const cosY = Math.cos(rotY);
-      const sinY = Math.sin(rotY);
-      const cosX = Math.cos(rotX);
-      const sinX = Math.sin(rotX);
-
-      // 1. Ambient crimson starfield / dust
-      for (let i = 0; i < stars.length; i++) {
-        const st = stars[i]!;
-        const sx = ((st.x + timeSec * st.drift) % 1 + 1) % 1;
-        const twinkle = 0.65 + 0.35 * Math.sin(timeSec * 1.4 + st.phase);
-        ctx.fillStyle = `rgba(255, 42, 54, ${(st.alpha * twinkle).toFixed(3)})`;
-        ctx.fillRect(sx * width, st.y * height, st.r, st.r);
-      }
-
-      // 2. Subtle radial core glow behind globe
-      const coreGlow = ctx.createRadialGradient(cx, cy, radius * 0.15, cx, cy, radius * 1.28);
-      coreGlow.addColorStop(0, "rgba(255, 24, 38, 0.16)");
-      coreGlow.addColorStop(0.68, "rgba(140, 10, 18, 0.07)");
-      coreGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = coreGlow;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius * 1.28, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 3. Outer tactical calibration rings & cardinal crosshairs
-      ctx.save();
-      ctx.translate(cx, cy);
-
-      // Outer dashed tactical ring (slow counter-rotation)
-      ctx.save();
-      ctx.rotate(-timeSec * 0.035);
-      ctx.strokeStyle = "rgba(255, 42, 54, 0.18)";
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 8]);
-      ctx.beginPath();
-      ctx.arc(0, 0, radius * 1.13, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      // Inner precision ring
-      ctx.strokeStyle = "rgba(255, 42, 54, 0.28)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(0, 0, radius * 1.055, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Tilted orbital track ellipse
-      ctx.save();
-      ctx.rotate(-0.28 + Math.sin(timeSec * 0.25) * 0.03);
-      ctx.strokeStyle = "rgba(255, 42, 54, 0.16)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, radius * 1.26, radius * 0.42, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.restore();
-
-      // 4 cardinal reticles + 4 outer field crosshairs
-      const retDist = radius * 1.18;
-      drawCrosshair(cx, cy - retDist, 6, 0.65);
-      drawCrosshair(cx, cy + retDist, 6, 0.65);
-      drawCrosshair(cx - retDist, cy, 6, 0.65);
-      drawCrosshair(cx + retDist, cy, 6, 0.65);
-
-      const diagDist = radius * 1.02;
-      drawCrosshair(cx - diagDist, cy - diagDist * 0.62, 4, 0.3);
-      drawCrosshair(cx + diagDist, cy - diagDist * 0.62, 4, 0.3);
-      drawCrosshair(cx - diagDist, cy + diagDist * 0.62, 4, 0.3);
-      drawCrosshair(cx + diagDist, cy + diagDist * 0.62, 4, 0.3);
-
-      // 4. Subtle wireframe graticule (parallels & meridians)
-      ctx.strokeStyle = "rgba(255, 38, 50, 0.09)";
-      ctx.lineWidth = 0.75;
-      for (let lat = -60; lat <= 60; lat += 30) {
-        const latRad = lat * DEG2RAD;
-        const y = Math.sin(latRad);
-        const rLat = Math.cos(latRad);
-        ctx.beginPath();
-        let started = false;
-        for (let lon = 0; lon <= 360; lon += 10) {
-          const lonRad = lon * DEG2RAD;
-          const [px, py, pz] = project(
-            Math.cos(lonRad) * rLat,
-            y,
-            Math.sin(lonRad) * rLat,
-            cosY,
-            sinY,
-            cosX,
-            sinX,
-            cx,
-            cy,
-            radius,
-          );
-          if (pz >= -0.05) {
-            if (!started) {
-              ctx.moveTo(px, py);
-              started = true;
-            } else {
-              ctx.lineTo(px, py);
-            }
-          } else {
-            started = false;
-          }
-        }
-        ctx.stroke();
-      }
-
-      for (let lon = 0; lon < 360; lon += 30) {
-        const lonRad = lon * DEG2RAD;
-        ctx.beginPath();
-        let started = false;
-        for (let lat = -85; lat <= 85; lat += 10) {
-          const latRad = lat * DEG2RAD;
-          const rLat = Math.cos(latRad);
-          const [px, py, pz] = project(
-            Math.cos(lonRad) * rLat,
-            Math.sin(latRad),
-            Math.sin(lonRad) * rLat,
-            cosY,
-            sinY,
-            cosX,
-            sinX,
-            cx,
-            cy,
-            radius,
-          );
-          if (pz >= -0.05) {
-            if (!started) {
-              ctx.moveTo(px, py);
-              started = true;
-            } else {
-              ctx.lineTo(px, py);
-            }
-          } else {
-            started = false;
-          }
-        }
-        ctx.stroke();
-      }
-
-      // 5. Land dots (back hemisphere first, then crisp front hemisphere)
-      const dotBase = Math.max(1.25, radius * 0.0074);
-
-      // Back hemisphere pass
-      ctx.fillStyle = "rgba(135, 14, 22, 0.2)";
-      for (let i = 0; i < landDots.length; i += 3) {
-        const x = landDots[i]!;
-        const y = landDots[i + 1]!;
-        const z = landDots[i + 2]!;
-        const x1 = x * cosY + z * sinY;
-        const z1 = -x * sinY + z * cosY;
-        const z2 = y * sinX + z1 * cosX;
-        if (z2 < 0) {
-          const y2 = y * cosX - z1 * sinX;
-          ctx.fillRect(cx + x1 * radius, cy - y2 * radius, dotBase * 0.9, dotBase * 0.9);
-        }
-      }
-
-      // Front hemisphere pass (3 depth buckets for fast batched fill)
-      const frontMid: number[] = [];
-      const frontBright: number[] = [];
-      ctx.fillStyle = "rgba(195, 20, 30, 0.52)";
-      for (let i = 0; i < landDots.length; i += 3) {
-        const x = landDots[i]!;
-        const y = landDots[i + 1]!;
-        const z = landDots[i + 2]!;
-        const x1 = x * cosY + z * sinY;
-        const z1 = -x * sinY + z * cosY;
-        const z2 = y * sinX + z1 * cosX;
-        if (z2 >= 0) {
-          const y2 = y * cosX - z1 * sinX;
-          const px = cx + x1 * radius;
-          const py = cy - y2 * radius;
-          if (z2 > 0.62) {
-            frontBright.push(px, py);
-          } else if (z2 > 0.25) {
-            frontMid.push(px, py);
-          } else {
-            ctx.fillRect(px, py, dotBase, dotBase);
-          }
-        }
-      }
-
-      ctx.fillStyle = "rgba(235, 28, 40, 0.82)";
-      for (let i = 0; i < frontMid.length; i += 2) {
-        ctx.fillRect(frontMid[i]!, frontMid[i + 1]!, dotBase * 1.15, dotBase * 1.15);
-      }
-
-      ctx.fillStyle = "rgba(255, 48, 60, 0.98)";
-      for (let i = 0; i < frontBright.length; i += 2) {
-        ctx.fillRect(frontBright[i]!, frontBright[i + 1]!, dotBase * 1.32, dotBase * 1.32);
-      }
-
-      // 6. Sphere limb / rim highlight
-      ctx.strokeStyle = "rgba(255, 42, 54, 0.58)";
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // 7. Great-circle attack/telemetry arcs + animated packets
-      for (let a = 0; a < arcs.length; a++) {
-        const arc = arcs[a]!;
-        const pts = arc.points;
-        const projected: Array<[number, number, number]> = new Array(pts.length);
-        let anyFront = false;
-        for (let i = 0; i < pts.length; i++) {
-          const p = pts[i]!;
-          const proj = project(p[0], p[1], p[2], cosY, sinY, cosX, sinX, cx, cy, radius);
-          projected[i] = proj;
-          if (proj[2] > -0.1) anyFront = true;
-        }
-        if (!anyFront) continue;
-
-        // Subtle trajectory curve
-        ctx.strokeStyle = "rgba(255, 42, 54, 0.24)";
-        ctx.lineWidth = 0.9;
-        ctx.beginPath();
-        let penDown = false;
-        for (let i = 0; i < projected.length; i++) {
-          const [px, py, pz] = projected[i]!;
-          if (pz > -0.15) {
-            if (!penDown) {
-              ctx.moveTo(px, py);
-              penDown = true;
-            } else {
-              ctx.lineTo(px, py);
-            }
-          } else {
-            penDown = false;
-          }
-        }
-        ctx.stroke();
-
-        // Traveling pulse comet along arc
-        const headT = (((timeSec * arc.speed + arc.offset) % 1) + 1) % 1;
-        const tailLen = 0.24;
-        const totalSegs = projected.length - 1;
-        const headIdx = headT * totalSegs;
-        const tailIdx = Math.max(0, (headT - tailLen) * totalSegs);
-        const startI = Math.max(0, Math.floor(tailIdx));
-        const endI = Math.min(totalSegs, Math.ceil(headIdx));
-
-        for (let i = startI; i < endI; i++) {
-          const p0 = projected[i]!;
-          const p1 = projected[i + 1]!;
-          if (p0[2] < -0.12 && p1[2] < -0.12) continue;
-          const frac = Math.max(0, Math.min(1, (i - tailIdx) / Math.max(1, headIdx - tailIdx)));
-          ctx.strokeStyle = `rgba(255, ${Math.round(36 + frac * 196)}, ${Math.round(48 + frac * 187)}, ${(frac * 0.92).toFixed(3)})`;
-          ctx.lineWidth = 1 + frac * 1.3;
-          ctx.beginPath();
-          ctx.moveTo(p0[0], p0[1]);
-          ctx.lineTo(p1[0], p1[1]);
-          ctx.stroke();
-        }
-
-        // Bright head spark
-        const hi = Math.max(0, Math.min(totalSegs - 1, Math.floor(headIdx)));
-        const hf = headIdx - hi;
-        const hp0 = projected[hi]!;
-        const hp1 = projected[hi + 1]!;
-        const hx = hp0[0] + (hp1[0] - hp0[0]) * hf;
-        const hy = hp0[1] + (hp1[1] - hp0[1]) * hf;
-        const hz = hp0[2] + (hp1[2] - hp0[2]) * hf;
-        if (hz > -0.1) {
-          ctx.fillStyle = "#fff2f3";
-          ctx.beginPath();
-          ctx.arc(hx, hy, 2.1, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // 8. Glowing target hubs with sonar pulse rings
-      for (let i = 0; i < HUBS.length; i++) {
-        const hub = HUBS[i]!;
-        const [px, py, pz] = project(
-          hub.pos[0],
-          hub.pos[1],
-          hub.pos[2],
-          cosY,
-          sinY,
-          cosX,
-          sinX,
-          cx,
-          cy,
-          radius,
-        );
-        if (pz < 0.04) continue;
-
-        const depthAlpha = Math.min(1, pz * 1.4);
-        const pulse = (timeSec * 0.65 + hub.phase) % 1;
-        const ringR = 3.5 + pulse * 14;
-        const ringAlpha = (1 - pulse) * 0.68 * depthAlpha;
-
-        // Expanding sonar ring
-        ctx.strokeStyle = `rgba(255, 42, 54, ${ringAlpha.toFixed(3)})`;
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.arc(px, py, ringR, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Outer crimson glow
-        const nodeGlow = ctx.createRadialGradient(px, py, 0.5, px, py, 9);
-        nodeGlow.addColorStop(0, `rgba(255, 245, 246, ${(0.96 * depthAlpha).toFixed(3)})`);
-        nodeGlow.addColorStop(0.35, `rgba(255, 42, 54, ${(0.78 * depthAlpha).toFixed(3)})`);
-        nodeGlow.addColorStop(1, "rgba(255, 24, 38, 0)");
-        ctx.fillStyle = nodeGlow;
-        ctx.beginPath();
-        ctx.arc(px, py, 9, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Crisp hot center dot
-        ctx.fillStyle = `rgba(255, 245, 246, ${depthAlpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(px, py, 2.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    // 5. High-res 50m InstancedMesh tangential continent discs (1 draw call)
+    const landPoints = sampleLandPoints(28000);
+    const dotGeo = new THREE.CircleGeometry(0.0078, 6);
+    const wavePositions = [
+      new THREE.Vector3(0, 0, 1),
+      new THREE.Vector3(0, 0, 1),
+      new THREE.Vector3(0, 0, 1),
+    ];
+    const waveProgs = [0, 0, 0];
+    const dotsUniforms = {
+      uWavePos: { value: wavePositions },
+      uWaveProg: { value: waveProgs },
     };
+    const dotMat = new THREE.ShaderMaterial({
+      vertexShader: DOTS_VERT,
+      fragmentShader: DOTS_FRAG,
+      uniforms: dotsUniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.FrontSide,
+    });
+    geometries.push(dotGeo);
+    materials.push(dotMat);
 
+    const instancedDots = new THREE.InstancedMesh(dotGeo, dotMat, landPoints.length);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < landPoints.length; i++) {
+      const p = landPoints[i]!;
+      dummy.position.set(p.x * 1.003, p.y * 1.003, p.z * 1.003);
+      dummy.lookAt(p.x * 2, p.y * 2, p.z * 2);
+      dummy.updateMatrix();
+      instancedDots.setMatrixAt(i, dummy.matrix);
+    }
+    instancedDots.instanceMatrix.needsUpdate = true;
+    globeGroup.add(instancedDots);
+
+    // 6. Surface-tangent hub beacons & GSAP-pulsed impact rings
+    const hubVectors = RAW_HUBS.map(([, lat, lon]) => latLonToVec3(lat, lon, GLOBE_R));
+    const pinGeo = new THREE.CircleGeometry(0.014, 16);
+    const pinMat = new THREE.MeshBasicMaterial({
+      color: 0xffd2d6,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+    });
+    const haloGeo = new THREE.RingGeometry(0.017, 0.025, 24);
+    geometries.push(pinGeo, haloGeo);
+    materials.push(pinMat);
+
+    const hubRings: Array<{ mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial }> = [];
+    for (let i = 0; i < hubVectors.length; i++) {
+      const pos = hubVectors[i]!;
+      const pin = new THREE.Mesh(pinGeo, pinMat);
+      pin.position.copy(pos).multiplyScalar(1.006);
+      pin.lookAt(pos.x * 2, pos.y * 2, pos.z * 2);
+      globeGroup.add(pin);
+
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xff2a36,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      materials.push(ringMat);
+      const ringMesh = new THREE.Mesh(haloGeo, ringMat);
+      ringMesh.position.copy(pos).multiplyScalar(1.007);
+      ringMesh.lookAt(pos.x * 2, pos.y * 2, pos.z * 2);
+      ringMesh.scale.setScalar(0.4);
+      globeGroup.add(ringMesh);
+      hubRings.push({ mesh: ringMesh, mat: ringMat });
+    }
+
+    // 7. Volumetric 3D TubeGeometry arcs driven by GSAP timelines (zero ball heads)
+    const arcItems = ROUTES.map(([fromIdx, toIdx]) => {
+      const curve = createFlightCurve(hubVectors[fromIdx]!, hubVectors[toIdx]!);
+      const geo = new THREE.TubeGeometry(curve, 64, 0.0046, 6, false);
+      const uniforms = {
+        uHead: { value: 0 },
+        uTail: { value: 0 },
+        uGhost: { value: 0 },
+      };
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: ARC_VERT,
+        fragmentShader: ARC_FRAG,
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        blending: THREE.AdditiveBlending,
+      });
+      geometries.push(geo);
+      materials.push(mat);
+      const mesh = new THREE.Mesh(geo, mat);
+      globeGroup.add(mesh);
+      return { fromIdx, toIdx, uniforms };
+    });
+
+    // Centered over Atlantic / Americas (+38° Y, +10° X)
+    const baseRotY = 0.66;
+    const baseRotX = 0.18;
+    globeGroup.rotation.set(baseRotX, baseRotY, 0);
+
+    // Reduced-motion static high-DPI render
     if (reducedMotion) {
-      renderFrame(2.4);
+      [0, 1, 2, 3].forEach((idx) => {
+        const arc = arcItems[idx]!;
+        arc.uniforms.uTail.value = 0.15;
+        arc.uniforms.uHead.value = 0.92;
+        arc.uniforms.uGhost.value = 0.25;
+      });
+      renderer.render(scene, camera);
       return () => {
         ro.disconnect();
+        geometries.forEach((g) => g.dispose());
+        materials.forEach((m) => m.dispose());
+        renderer.dispose();
+        canvas.remove();
       };
     }
 
+    // 8. GSAP Choreography (Entrance + Staggered Pentest Telemetry Flights + GPU Shockwave)
+    const spinState = {
+      introYaw: -0.52,
+      spinY: 0,
+      dragY: 0,
+      tiltX: 0,
+      tiltZ: 0,
+    };
+
+    let waveCursor = 0;
+    const triggerShockwave = (hubIdx: number) => {
+      const slot = waveCursor % 3;
+      waveCursor += 1;
+      wavePositions[slot]!.copy(hubVectors[hubIdx]!).normalize();
+      const proxy = { p: 0.001 };
+      gsap.to(proxy, {
+        p: 1,
+        duration: 1.15,
+        ease: "power2.out",
+        onUpdate: () => {
+          waveProgs[slot] = proxy.p;
+        },
+        onComplete: () => {
+          waveProgs[slot] = 0;
+        },
+      });
+    };
+
+    const pulseHub = (hubIdx: number, strong = false) => {
+      const ring = hubRings[hubIdx];
+      if (!ring) return;
+      gsap.killTweensOf([ring.mesh.scale, ring.mat]);
+      ring.mesh.scale.setScalar(0.35);
+      ring.mat.opacity = strong ? 0.95 : 0.72;
+      gsap.to(ring.mesh.scale, {
+        x: strong ? 2.8 : 2.1,
+        y: strong ? 2.8 : 2.1,
+        duration: strong ? 0.95 : 0.7,
+        ease: "expo.out",
+      });
+      gsap.to(ring.mat, {
+        opacity: 0,
+        duration: strong ? 0.95 : 0.7,
+        ease: "power2.out",
+      });
+    };
+
+    const timelines: gsap.core.Timeline[] = [];
+    const pendingCalls: gsap.core.Tween[] = [];
+    let alive = true;
+
+    // GSAP Entrance
+    const introTl = gsap.timeline();
+    introTl
+      .fromTo(
+        globeGroup.scale,
+        { x: 0.88, y: 0.88, z: 0.88 },
+        { x: 1, y: 1, z: 1, duration: 1.65, ease: "expo.out" },
+        0,
+      )
+      .to(spinState, { introYaw: 0, duration: 1.85, ease: "expo.out" }, 0)
+      .to(coronaUniforms.uOpacity, { value: 0.9, duration: 1.4, ease: "power2.out" }, 0.15);
+    timelines.push(introTl);
+
+    // 4 staggered flight lanes cycling smoothly through all 14 global routes
+    const activeLanes = 4;
+    for (let lane = 0; lane < activeLanes; lane++) {
+      let routeCursor = lane;
+      const launchNext = () => {
+        const route = arcItems[routeCursor % arcItems.length]!;
+        routeCursor += activeLanes;
+
+        const tl = gsap.timeline({
+          onComplete: () => {
+            const idx = timelines.indexOf(tl);
+            if (idx >= 0) timelines.splice(idx, 1);
+            if (alive) {
+              const delayCall = gsap.delayedCall(0.25 + (lane % 2) * 0.2, launchNext);
+              pendingCalls.push(delayCall);
+            }
+          },
+        });
+        timelines.push(tl);
+
+        tl.call(() => pulseHub(route.fromIdx, false), undefined, 0)
+          .fromTo(
+            route.uniforms.uGhost,
+            { value: 0 },
+            { value: 0.9, duration: 0.5, ease: "power2.out" },
+            0,
+          )
+          .fromTo(
+            route.uniforms.uHead,
+            { value: 0 },
+            { value: 1, duration: 1.32, ease: "power2.inOut" },
+            0,
+          )
+          .fromTo(
+            route.uniforms.uTail,
+            { value: 0 },
+            { value: 1, duration: 1.0, ease: "power2.in" },
+            0.46,
+          )
+          .call(
+            () => {
+              pulseHub(route.toIdx, true);
+              triggerShockwave(route.toIdx);
+            },
+            undefined,
+            1.16,
+          )
+          .to(
+            route.uniforms.uGhost,
+            { value: 0, duration: 0.65, ease: "power2.inOut" },
+            1.1,
+          );
+      };
+
+      const initialDelay = gsap.delayedCall(0.25 + lane * 0.52, launchNext);
+      pendingCalls.push(initialDelay);
+    }
+
+    // 9. GSAP quickTo pointer parallax & drag-to-spin with momentum
+    const tiltXTo = gsap.quickTo(spinState, "tiltX", { duration: 0.7, ease: "power3.out" });
+    const tiltZTo = gsap.quickTo(spinState, "tiltZ", { duration: 0.7, ease: "power3.out" });
+
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let dragVel = 0;
+
+    const onPointerDown = (e: PointerEvent) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      dragVel = 0;
+      container.setPointerCapture(e.pointerId);
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = container.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      if (dragging) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        spinState.dragY += dx * 0.0055;
+        dragVel = dx * 0.0045;
+        tiltXTo(Math.max(-0.45, Math.min(0.45, spinState.tiltX + dy * 0.004)));
+      } else {
+        tiltXTo(ny * 0.1);
+        tiltZTo(-nx * 0.04);
+      }
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      if (container.hasPointerCapture(e.pointerId)) {
+        container.releasePointerCapture(e.pointerId);
+      }
+      if (Math.abs(dragVel) > 0.001) {
+        gsap.to(spinState, {
+          dragY: spinState.dragY + dragVel * 28,
+          duration: 1.1,
+          ease: "power3.out",
+        });
+      }
+    };
+    const onPointerLeave = () => {
+      if (!dragging) {
+        tiltXTo(0);
+        tiltZTo(0);
+      }
+    };
+
+    container.addEventListener("pointerdown", onPointerDown);
+    container.addEventListener("pointermove", onPointerMove);
+    container.addEventListener("pointerup", onPointerUp);
+    container.addEventListener("pointercancel", onPointerUp);
+    container.addEventListener("pointerleave", onPointerLeave);
+
+    // 10. Render loop + IntersectionObserver + visibility pause
     let rafId = 0;
-    let lastTs = performance.now();
-    let elapsed = 0;
     let inView = true;
     let tabVisible = !document.hidden;
+    let lastTs = performance.now();
+
+    const setAnimationsActive = (active: boolean) => {
+      timelines.forEach((tl) => (active ? tl.resume() : tl.pause()));
+      pendingCalls.forEach((dc) => (active ? dc.resume() : dc.pause()));
+    };
 
     const tick = (now: number) => {
+      if (!alive) return;
       const dt = Math.max(0, Math.min(0.05, (now - lastTs) / 1000));
       lastTs = now;
-      elapsed += dt;
 
       if (!dragging) {
-        rotY += (0.095 + velocityY) * dt;
-        velocityY *= 0.92;
-        if (Math.abs(velocityY) < 0.0005) velocityY = 0;
+        spinState.spinY += 0.085 * dt;
       }
-      rotX += (targetTiltX - rotX) * Math.min(1, dt * 6);
 
-      renderFrame(elapsed);
+      globeGroup.rotation.y = baseRotY + spinState.introYaw + spinState.spinY + spinState.dragY;
+      globeGroup.rotation.x = baseRotX + spinState.tiltX;
+      globeGroup.rotation.z = spinState.tiltZ;
+
+      ring1.rotation.z += 0.045 * dt;
+      ring2.rotation.z -= 0.032 * dt;
+      dustPoints.rotation.y += 0.015 * dt;
+
+      renderer.render(scene, camera);
 
       if (inView && tabVisible) {
         rafId = requestAnimationFrame(tick);
@@ -648,10 +783,10 @@ export function HeroGlobe() {
     };
 
     const startLoop = () => {
-      if (!rafId && inView && tabVisible) {
-        lastTs = performance.now();
-        rafId = requestAnimationFrame(tick);
-      }
+      if (!alive || rafId || !inView || !tabVisible) return;
+      setAnimationsActive(true);
+      lastTs = performance.now();
+      rafId = requestAnimationFrame(tick);
     };
 
     const stopLoop = () => {
@@ -659,6 +794,7 @@ export function HeroGlobe() {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
+      setAnimationsActive(false);
     };
 
     const io = new IntersectionObserver(
@@ -669,7 +805,7 @@ export function HeroGlobe() {
       },
       { threshold: 0.05 },
     );
-    io.observe(canvas);
+    io.observe(container);
 
     const onVisibility = () => {
       tabVisible = !document.hidden;
@@ -681,23 +817,44 @@ export function HeroGlobe() {
     startLoop();
 
     return () => {
+      alive = false;
       stopLoop();
       io.disconnect();
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
-      canvas.removeEventListener("pointerdown", onPointerDown);
-      canvas.removeEventListener("pointermove", onPointerMove);
-      canvas.removeEventListener("pointerup", onPointerUp);
-      canvas.removeEventListener("pointercancel", onPointerUp);
-      canvas.removeEventListener("pointerleave", onPointerLeave);
+      container.removeEventListener("pointerdown", onPointerDown);
+      container.removeEventListener("pointermove", onPointerMove);
+      container.removeEventListener("pointerup", onPointerUp);
+      container.removeEventListener("pointercancel", onPointerUp);
+      container.removeEventListener("pointerleave", onPointerLeave);
+      timelines.forEach((tl) => tl.kill());
+      pendingCalls.forEach((dc) => dc.kill());
+      gsap.killTweensOf(spinState);
+      gsap.killTweensOf(globeGroup.scale);
+      gsap.killTweensOf(coronaUniforms.uOpacity);
+      geometries.forEach((g) => g.dispose());
+      materials.forEach((m) => m.dispose());
+      renderer.dispose();
+      canvas.remove();
     };
   }, []);
 
+  if (fallback) {
+    return (
+      <img
+        src="/globo.webp"
+        width={1360}
+        height={1088}
+        alt=""
+        fetchPriority="high"
+        className="hero-globe pointer-events-none select-none"
+      />
+    );
+  }
+
   return (
-    <canvas
-      ref={canvasRef}
-      width={680}
-      height={544}
+    <div
+      ref={containerRef}
       aria-hidden="true"
       className="hero-globe select-none"
     />
