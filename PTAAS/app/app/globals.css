@@ -317,6 +317,19 @@
 }
 @utility cta-chamfer {
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 15px;
+    height: 1.5px;
+    background-color: var(--color-ember);
+    transform-origin: 100% 0;
+    transform: rotate(45deg);
+    pointer-events: none;
+    z-index: 3;
+  }
 }
 @utility crimson-rule {
   height: 1px;
@@ -861,137 +874,148 @@ code {
 }
 
 /* ------------------------------------------------------------------ */
-/* Sistema de movimento de botões (compositor-only: transform/opacity) */
+/* Sistema GSAP de botões: flair radial no cursor + inversão + 3D roll */
 /* ------------------------------------------------------------------ */
 .btn,
 .pf-btn {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  will-change: transform;
   transition:
-    scale 120ms var(--ease-out),
-    border-color 160ms var(--ease-smooth),
-    background-color 160ms var(--ease-smooth),
-    color 160ms var(--ease-smooth),
-    opacity 120ms var(--ease-smooth);
-}
-.btn:active:not(:disabled):not([aria-disabled="true"]),
-.pf-btn:active:not(:disabled):not([aria-disabled="true"]) {
-  scale: 0.97;
+    color 220ms var(--ease-out),
+    border-color 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    background-color 180ms var(--ease-out);
 }
 
-/* Varredura direcional: entra pela esquerda (0%), sai pela direita (100%) */
-.btn::before,
-.pf-btn::before {
+.pf-btn-primary {
+  border: 2px solid var(--color-ember);
+}
+
+.gsap-btn-flair {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 0;
+  transform: translate(-50%, -50%) scale(0);
+  will-change: transform;
+}
+
+.pf-btn-primary .gsap-btn-flair,
+.btn-primary .gsap-btn-flair {
+  background-color: #070608;
+}
+
+.pf-btn-outline .gsap-btn-flair,
+.btn-outline .gsap-btn-flair {
+  background-color: var(--color-ember);
+}
+
+.btn-ghost .gsap-btn-flair {
+  background-color: var(--color-surface-interactive);
+}
+
+/* Inversão de polaridade de alto contraste controlada pelo runtime GSAP */
+.pf-btn-primary[data-gsap-hover="true"],
+.btn-primary[data-gsap-hover="true"] {
+  color: var(--color-alabaster-100);
+  border-color: var(--color-ember);
+}
+
+.pf-btn-primary[data-gsap-hover="true"]::before,
+.btn-primary[data-gsap-hover="true"]::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 1;
   pointer-events: none;
-  transform: scaleX(0);
-  transform-origin: 100% 50%;
-  transition: transform 190ms var(--ease-out);
-}
-.btn-primary::before,
-.pf-btn-primary::before {
-  background: var(--color-ember-hot);
-}
-.btn-outline::before,
-.pf-btn-outline::before {
-  background: color-mix(in srgb, var(--color-ember) 14%, var(--color-void-850));
-  box-shadow: inset 2px 0 0 var(--color-ember);
-}
-.btn-ghost::before {
-  background: var(--color-surface-subtle);
+  box-shadow: inset 0 0 0 1.5px var(--color-ember);
 }
 
-/* Reflexo especular diagonal em CTAs primários (dispara 1x no hover) */
-.pf-btn-primary::after {
-  content: "";
-  position: absolute;
-  inset-block: -10%;
-  left: 0;
-  width: 36%;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgb(255 255 255 / 0.26),
-    transparent
-  );
-  transform: translate3d(-190%, 0, 0) skewX(-20deg);
-  transition:
-    transform 0s linear 200ms,
-    opacity 140ms var(--ease-out);
+.pf-btn-primary[data-gsap-hover="true"] .pf-relay,
+.pf-btn-primary[data-gsap-hover="true"] .pf-enter-arrow,
+.pf-btn-primary[data-gsap-hover="true"] .btn-icon,
+.btn-primary[data-gsap-hover="true"] .btn-icon {
+  color: var(--color-ember-text);
 }
 
-/* Coreografia de ícone em revezamento (relay track) */
+.pf-btn-outline[data-gsap-hover="true"],
+.btn-outline[data-gsap-hover="true"] {
+  color: var(--color-on-ember);
+  border-color: var(--color-ember);
+}
+
+.gsap-btn-inner {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Texto rolante 3D direcional por caractere */
+.gsap-roll-mask {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  line-height: 1.15;
+  perspective: 320px;
+}
+
+.gsap-roll-a,
+.gsap-roll-b {
+  grid-area: 1 / 1;
+  display: inline-block;
+  white-space: nowrap;
+  transform-style: preserve-3d;
+}
+
+.gsap-roll-b {
+  transform: translate3d(0, 118%, 0);
+}
+
+.gsap-ch {
+  display: inline-block;
+  will-change: transform;
+  transform-origin: 50% 50%;
+}
+
+/* Coreografia de ícone em revezamento (dirigida por GSAP) */
 .pf-relay {
   position: relative;
   display: inline-grid;
   place-items: center;
   overflow: hidden;
   flex-shrink: 0;
+  transition: color 220ms var(--ease-out);
 }
 .pf-relay-a,
 .pf-relay-b {
   grid-area: 1 / 1;
-  transition:
-    transform 200ms var(--ease-out),
-    opacity 160ms var(--ease-out);
+  will-change: transform, opacity;
 }
 .pf-relay-right .pf-relay-b {
-  transform: translate3d(-125%, 0, 0);
   opacity: 0;
 }
 .pf-relay-down .pf-relay-b {
-  transform: translate3d(0, -125%, 0);
   opacity: 0;
 }
 .pf-relay-diag .pf-relay-b {
-  transform: translate3d(-115%, 115%, 0);
   opacity: 0;
 }
 .pf-enter-arrow {
-  transition: transform 180ms var(--ease-snap);
+  will-change: transform;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover:not(:disabled)::before,
-  .pf-btn:hover:not(:disabled)::before {
-    transform: scaleX(1);
-    transform-origin: 0% 50%;
-  }
-  .pf-btn-primary:hover:not(:disabled)::after {
-    opacity: 1;
-    transform: translate3d(420%, 0, 0) skewX(-20deg);
-    transition:
-      transform 460ms var(--ease-out),
-      opacity 140ms var(--ease-out);
-  }
-  .pf-btn:hover:not(:disabled) .pf-relay-right .pf-relay-a {
-    transform: translate3d(125%, 0, 0);
-    opacity: 0;
-  }
-  .pf-btn:hover:not(:disabled) .pf-relay-right .pf-relay-b,
-  .pf-btn:hover:not(:disabled) .pf-relay-down .pf-relay-b,
-  .pf-btn:hover:not(:disabled) .pf-relay-diag .pf-relay-b {
-    transform: translate3d(0, 0, 0);
-    opacity: 1;
-  }
-  .pf-btn:hover:not(:disabled) .pf-relay-down .pf-relay-a {
-    transform: translate3d(0, 125%, 0);
-    opacity: 0;
-  }
-  .pf-btn:hover:not(:disabled) .pf-relay-diag .pf-relay-a {
-    transform: translate3d(115%, -115%, 0);
-    opacity: 0;
-  }
-  .pf-btn:hover:not(:disabled) .pf-enter-arrow {
-    transform: translate3d(2.5px, 0, 0);
-  }
   .group:hover .btn-icon-arrow-right {
     transform: translateX(2.5px);
   }
@@ -1009,7 +1033,7 @@ code {
   }
 }
 .btn-icon {
-  transition: transform 140ms var(--ease-snap);
+  transition: transform 140ms var(--ease-snap), color 220ms var(--ease-out);
 }
 @keyframes btn-drop {
   0% {
@@ -1036,23 +1060,22 @@ code {
   }
   .btn:active:not(:disabled):not([aria-disabled="true"]),
   .pf-btn:active:not(:disabled):not([aria-disabled="true"]) {
-    scale: none;
     opacity: 0.84;
   }
-  .btn::before,
-  .pf-btn::before,
-  .pf-btn-primary::after,
-  .pf-relay-a,
-  .pf-relay-b,
-  .pf-enter-arrow,
+  .pf-btn-primary:hover:not(:disabled) {
+    background-color: var(--color-ember-hot);
+  }
+  .pf-btn-outline:hover:not(:disabled) {
+    background-color: var(--color-void-850);
+    border-color: var(--color-ember);
+  }
+  .gsap-btn-flair,
+  .gsap-roll-b,
+  .pf-relay-b {
+    display: none;
+  }
   .btn-icon {
     transition: none;
-    animation: none;
-  }
-  .btn::before,
-  .pf-btn::before,
-  .pf-btn-primary::after {
-    display: none;
   }
   .group:hover .btn-dl-arrow {
     animation: none;

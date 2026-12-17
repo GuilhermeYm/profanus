@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Wordmark } from "@/components/brand/wordmark";
-import { RelayIcon } from "@/components/ui/button-motion";
+import { GsapButtonContent } from "@/components/ui/button-motion";
 import "./nav-dock.css";
 
 const LINKS = [
@@ -97,20 +97,16 @@ export function NavDock({ active, className = "" }: NavDockProps) {
         <div className="flex items-center gap-2.5 sm:gap-3">
           <Link
             href="/login"
-            className="pf-btn sm:pf-btn-outline inline-flex min-h-11 items-center justify-center gap-2.5 px-2 font-mono text-micro font-semibold uppercase tracking-[0.08em] text-alabaster-200 hover-fine:text-ember-text sm:border sm:border-void-600 sm:bg-void-900 sm:px-4 sm:hover-fine:border-ember sm:hover-fine:text-alabaster-100"
+            className="pf-btn sm:pf-btn-outline inline-flex min-h-11 items-center justify-center gap-2.5 px-2 font-mono text-micro font-semibold uppercase tracking-[0.08em] text-alabaster-200 hover-fine:text-ember-text sm:border sm:border-void-600 sm:bg-void-900 sm:px-4 sm:hover-fine:border-ember"
           >
-            Entrar
-            <span aria-hidden="true" className="hidden sm:inline-grid">
-              <RelayIcon kind="enter" size={16} />
-            </span>
+            <GsapButtonContent label="Entrar" icon="enter" iconSize={16} iconClassName="hidden sm:block" />
           </Link>
 
           <Link
             href="/registro"
             className="pf-btn pf-btn-primary cta-chamfer hidden min-h-11 items-center justify-center gap-2 bg-ember px-4 font-mono text-micro font-semibold uppercase tracking-[0.08em] text-on-ember active:bg-blood active:text-on-blood md:inline-flex"
           >
-            Criar conta
-            <RelayIcon kind="right" size={14} />
+            <GsapButtonContent label="Criar conta" icon="right" iconSize={14} />
           </Link>
 
           <details

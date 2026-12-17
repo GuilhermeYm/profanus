@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { BillingPeriodToggle, useBillingPeriod } from "../billing";
-import { RelayIcon } from "@/components/ui/button-motion";
+import { GsapButtonContent } from "@/components/ui/button-motion";
 import { Field } from "@/components/ui/field";
 import { StatusGlyph } from "@/components/ui/status-mark";
 import {
@@ -257,8 +257,7 @@ export function ProposalForm() {
           type="submit"
           className="pf-btn pf-btn-primary cta-chamfer inline-flex h-11 items-center justify-center gap-2.5 border border-ember bg-ember px-5 font-mono text-micro font-semibold uppercase text-on-ember focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-hot active:bg-blood active:text-on-blood sm:w-fit"
         >
-          Revisar no WhatsApp
-          <RelayIcon kind="up-right" size={15} />
+          <GsapButtonContent label="Revisar no WhatsApp" icon="up-right" iconSize={15} />
         </button>
         <p className="text-micro normal-case tracking-normal text-alabaster-400">
           O WhatsApp abre com o pedido pronto para você revisar e enviar. Este site

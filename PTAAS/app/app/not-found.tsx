@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Frame } from "@/components/hud/frame";
-import { RelayIcon } from "@/components/ui/button-motion";
+import { GsapButtonContent } from "@/components/ui/button-motion";
 
 export const metadata: Metadata = {
   title: "404",
@@ -27,10 +27,10 @@ export default function NotFound() {
           </p>
           <Link
             href="/"
+            data-magnetic="strong"
             className="pf-btn pf-btn-primary cta-chamfer inline-flex h-11 w-fit items-center gap-2.5 border border-ember bg-ember px-5 font-mono text-micro font-semibold uppercase text-on-ember active:bg-blood active:text-on-blood"
           >
-            Voltar ao início
-            <RelayIcon kind="right" size={15} />
+            <GsapButtonContent label="Voltar ao início" icon="right" iconSize={15} />
           </Link>
         </div>
       </Frame>

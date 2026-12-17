@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { RelayIcon } from "@/components/ui/button-motion";
+import { GsapButtonContent } from "@/components/ui/button-motion";
 
 export function FinalCta() {
   return (
@@ -20,10 +20,10 @@ export function FinalCta() {
         </div>
         <Link
           href="/registro"
+          data-magnetic="strong"
           className="pf-btn pf-btn-primary cta-chamfer inline-flex h-13 w-full shrink-0 items-center justify-center gap-5 bg-ember px-7 font-mono text-body font-semibold uppercase text-on-ember active:bg-blood active:text-on-blood md:w-auto"
         >
-          Criar conta
-          <RelayIcon kind="right" size={18} />
+          <GsapButtonContent label="Criar conta" icon="right" iconSize={18} />
         </Link>
       </div>
     </section>

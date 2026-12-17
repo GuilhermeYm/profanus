@@ -12,6 +12,7 @@ import {
   type AnimationPlaybackControls,
 } from "motion/react";
 import { CLIENTS } from "@/components/landing/clients";
+import { GsapIconButtonContent } from "@/components/ui/button-motion";
 
 /** Velocidade de cruzeiro da esteira (px/s). */
 const SPEED = 40;
@@ -258,11 +259,13 @@ export function ClientsCarousel() {
               type="button"
               aria-label={paused ? "Retomar rotação automática" : "Pausar rotação automática"}
               onClick={() => setPaused((p) => !p)}
-              className="pf-btn pf-btn-outline motion-reduce:hidden inline-flex size-11 items-center justify-center border border-void-700 bg-void-900 font-mono text-micro text-alabaster-200 hover-fine:border-ember hover-fine:text-ember-text"
+              className="pf-btn pf-btn-outline motion-reduce:hidden inline-flex size-11 items-center justify-center border border-void-700 bg-void-900 font-mono text-micro text-alabaster-200 hover-fine:border-ember"
             >
-              <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12" fill="currentColor">
-                {paused ? <path d="M3 1.5v9l7.5-4.5z" /> : <path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z" />}
-              </svg>
+              <GsapIconButtonContent>
+                <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12" fill="currentColor">
+                  {paused ? <path d="M3 1.5v9l7.5-4.5z" /> : <path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z" />}
+                </svg>
+              </GsapIconButtonContent>
             </button>
           )}
           {([
@@ -274,16 +277,13 @@ export function ClientsCarousel() {
               type="button"
               aria-label={`${label} cartão`}
               onClick={() => shift(dir)}
-              className="pf-btn pf-btn-outline group inline-flex size-11 items-center justify-center border border-void-700 bg-void-900 font-mono text-body text-alabaster-200 hover-fine:border-ember hover-fine:text-ember-text"
+              className="pf-btn pf-btn-outline group inline-flex size-11 items-center justify-center border border-void-700 bg-void-900 font-mono text-body text-alabaster-200 hover-fine:border-ember"
             >
-              <span
-                aria-hidden="true"
-                className={`inline-block transition-transform duration-160 ease-out motion-reduce:transition-none ${
-                  dir < 0 ? "group-hover-fine:-translate-x-0.5" : "group-hover-fine:translate-x-0.5"
-                }`}
-              >
-                {glyph}
-              </span>
+              <GsapIconButtonContent>
+                <span aria-hidden="true" className="inline-block">
+                  {glyph}
+                </span>
+              </GsapIconButtonContent>
             </button>
           ))}
         </div>

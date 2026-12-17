@@ -22,9 +22,6 @@
   background-size: 100% 100%, 64px 64px, 64px 64px;
 }
 
-.cta-chamfer {
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
-}
 
 .hero-layout {
   container-type: inline-size;

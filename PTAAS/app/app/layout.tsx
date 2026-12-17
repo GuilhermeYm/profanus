@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import { Chakra_Petch, IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider, type Theme } from "@/components/ui/theme";
+import { GsapButtonRuntime } from "@/components/ui/gsap-button-runtime";
 import { OG_BASE, publicBaseUrl, twitterFrom } from "@/lib/site";
 import "./globals.css";
 
@@ -78,7 +79,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${theme === "light" ? "theme-light" : ""} ${chakra.variable} ${jetbrains.variable} ${plex.variable} scroll-smooth motion-reduce:scroll-auto`}
     >
       <body className="min-h-dvh bg-ink font-sans text-text antialiased">
-        <ThemeProvider initialTheme={theme}>{children}</ThemeProvider>
+        <ThemeProvider initialTheme={theme}>
+          {children}
+          <GsapButtonRuntime />
+        </ThemeProvider>
       </body>
     </html>
   );

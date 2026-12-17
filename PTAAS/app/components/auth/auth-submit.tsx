@@ -7,8 +7,8 @@ interface AuthSubmitProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
 }
 
 /**
- * CTA primária dos ecrãs de entrada: ember sólido, rótulo mantido e cursor
- * "_" a piscar enquanto espera (aria-busy).
+ * CTA primária dos ecrãs de entrada: ember sólido com flair radial GSAP,
+ * texto rolante 3D quando rótulo é string, e cursor "_" enquanto espera (aria-busy).
  */
 export function AuthSubmit({
   pending,
@@ -17,6 +17,7 @@ export function AuthSubmit({
   disabled,
   ...props
 }: AuthSubmitProps) {
+  const isLabel = typeof children === "string";
   return (
     <button
       type="submit"
@@ -33,12 +34,24 @@ export function AuthSubmit({
         .join(" ")}
       {...props}
     >
-      {children}
-      {pending ? (
-        <span aria-hidden="true" className="cursor-blink" />
-      ) : (
-        <RelayIcon kind="right" size={15} />
-      )}
+      <span aria-hidden="true" className="gsap-btn-flair" />
+      <span className="gsap-btn-inner">
+        {isLabel ? (
+          <span className="gsap-roll-mask">
+            <span className="gsap-roll-a">{children}</span>
+            <span aria-hidden="true" className="gsap-roll-b">
+              {children}
+            </span>
+          </span>
+        ) : (
+          children
+        )}
+        {pending ? (
+          <span aria-hidden="true" className="cursor-blink" />
+        ) : (
+          <RelayIcon kind="right" size={15} />
+        )}
+      </span>
     </button>
   );
 }

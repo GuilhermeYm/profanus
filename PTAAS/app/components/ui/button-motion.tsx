@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export type RelayIconKind = "right" | "down" | "up-right" | "enter";
 
 export function RelayIcon({
@@ -40,30 +42,74 @@ export function RelayIcon({
       className={`pf-relay ${meta.track} ${className}`}
       style={{ width: size, height: size }}
     >
-      <svg
-        aria-hidden="true"
-        viewBox={meta.viewBox}
-        width={size}
-        height={size}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={meta.sw}
-        className="pf-relay-a"
-      >
-        <path d={meta.d} />
-      </svg>
-      <svg
-        aria-hidden="true"
-        viewBox={meta.viewBox}
-        width={size}
-        height={size}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={meta.sw}
-        className="pf-relay-b"
-      >
-        <path d={meta.d} />
-      </svg>
+      <span className="pf-relay-a inline-grid place-items-center">
+        <svg
+          aria-hidden="true"
+          viewBox={meta.viewBox}
+          width={size}
+          height={size}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={meta.sw}
+        >
+          <path d={meta.d} />
+        </svg>
+      </span>
+      <span className="pf-relay-b inline-grid place-items-center">
+        <svg
+          aria-hidden="true"
+          viewBox={meta.viewBox}
+          width={size}
+          height={size}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={meta.sw}
+        >
+          <path d={meta.d} />
+        </svg>
+      </span>
     </span>
+  );
+}
+
+/**
+ * Estrutura interna padrão dos botões GSAP:
+ * - `.gsap-btn-flair`: esfera radial ancorada na coordenada exata de entrada/saída do cursor.
+ * - `.gsap-btn-inner`: camada secundária de parallax magnético com texto rolante 3D e ícone.
+ */
+export function GsapButtonContent({
+  label,
+  icon,
+  iconSize = 18,
+  iconClassName = "",
+}: {
+  label: string;
+  icon?: RelayIconKind;
+  iconSize?: number;
+  iconClassName?: string;
+}) {
+  return (
+    <>
+      <span aria-hidden="true" className="gsap-btn-flair" />
+      <span className="gsap-btn-inner">
+        <span className="gsap-roll-mask">
+          <span className="gsap-roll-a">{label}</span>
+          <span aria-hidden="true" className="gsap-roll-b">
+            {label}
+          </span>
+        </span>
+        {icon ? <RelayIcon kind={icon} size={iconSize} className={iconClassName} /> : null}
+      </span>
+    </>
+  );
+}
+
+/** Variante para botões só com ícone (ex.: controles de carrossel). */
+export function GsapIconButtonContent({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <span aria-hidden="true" className="gsap-btn-flair" />
+      <span className="gsap-btn-inner">{children}</span>
+    </>
   );
 }

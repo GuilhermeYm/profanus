@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { RelayIcon } from "@/components/ui/button-motion";
+import { GsapButtonContent } from "@/components/ui/button-motion";
 import {
   PLANS,
   planAnnualEquivalentBrl,
@@ -158,8 +158,11 @@ export function PlanComparison({ heading: Heading }: { heading: "h2" | "h3" }) {
                     : "pf-btn-outline border-line-ui bg-void-900 text-alabaster-100 hover-fine:border-ember"
                 }`}
               >
-                {cta.label}
-                <RelayIcon kind={plan.cta === "sales" ? "up-right" : "right"} size={15} />
+                <GsapButtonContent
+                  label={cta.label}
+                  icon={plan.cta === "sales" ? "up-right" : "right"}
+                  iconSize={15}
+                />
               </Link>
             </article>
           );
