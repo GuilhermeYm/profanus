@@ -1,5 +1,6 @@
 /**
- * Preços — fonte única da página /precos.
+ * Planos — fonte única de preços, créditos e CTAs da landing, de /precos,
+ * do JSON-LD e do /llms.txt.
  *
  * A rota é pública e o build não pode depender da BD (ver docs/OPERACAO.md §5).
  * A tabela `plans` existente só guarda `code/name/price_cents/runs_per_month`;
@@ -8,53 +9,49 @@
  * `plans` e a página passa a lê-los no servidor.
  */
 
-import { salesWhatsappHref } from "@/lib/sales";
-
 export type PlanCode = "essencial" | "continuo" | "operado" | "enterprise";
+export type BillingPeriod = "mensal" | "anual";
 
 export interface Plan {
   readonly code: PlanCode;
   readonly name: string;
   readonly pitch: string;
-  /** Créditos por mês; null = preço definido em contrato. */
+  /** Créditos por mês; null = sem cota pública. */
   readonly credits: number | null;
-  /** Preço mensal em reais; null = preço definido em contrato. */
+  /** Preço mensal em reais; null = sob consulta. */
   readonly priceBrl: number | null;
-  /** Preço de entrada; o contrato fixa o valor final. */
-  readonly from?: boolean;
+  /** Preço anual em reais; null = sem cobrança anual. */
+  readonly annualPriceBrl: number | null;
+  /** Piso comercial mensal para planos sob consulta. */
+  readonly startingPriceBrl?: number;
+  /** Piso comercial anual para planos sob consulta. */
+  readonly annualStartingPriceBrl?: number;
   readonly bullets: readonly string[];
   readonly featured: boolean;
-  /** signup = cadastro self-serve; buy = compra pelo WhatsApp; sales = pedido de proposta. */
-  readonly cta: "signup" | "buy" | "sales";
+  /** signup = cadastro self-serve; sales = pedido de proposta (só sem preço fixo). */
+  readonly cta: "signup" | "sales";
 }
 
 export interface PlanCta {
   readonly label: string;
-  readonly href: "/registro" | `/precos?plano=${PlanCode}#proposta` | `https://${string}`;
-  /** true = abre o WhatsApp em nova aba. */
-  readonly external: boolean;
+  readonly href:
+    | "/registro"
+    | `/precos?plano=${PlanCode}&periodo=${BillingPeriod}#proposta`;
 }
 
-export function planCta(plan: Plan): PlanCta {
+export function planCta(
+  plan: Plan,
+  period: BillingPeriod = "mensal",
+): PlanCta {
   switch (plan.cta) {
     case "signup":
-      return { label: "Criar conta", href: "/registro", external: false };
+      // O cadastro ainda não recebe o plano escolhido; mantém o destino atual.
+      return { label: `Quero o ${plan.name}`, href: "/registro" };
     case "sales":
       return {
         label: "Falar com vendas",
-        href: `/precos?plano=${plan.code}#proposta`,
-        external: false,
+        href: `/precos?plano=${plan.code}&periodo=${period}#proposta`,
       };
-    case "buy": {
-      const price = planPriceBrl(plan);
-      return {
-        label: "Comprar agora",
-        href: salesWhatsappHref(
-          `Olá, quero comprar o plano ${plan.name}${price ? ` (${plan.from ? "a partir de " : ""}${price}/mês)` : ""}.`,
-        ),
-        external: true,
-      };
-    }
   }
 }
 
@@ -63,14 +60,52 @@ const brl = new Intl.NumberFormat("pt-BR", {
   currency: "BRL",
   maximumFractionDigits: 0,
 });
+const brlCents = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 const int = new Intl.NumberFormat("pt-BR");
 
-/** "R$ 250", ou null quando o preço é definido em contrato. */
-export function planPriceBrl(plan: Plan): string | null {
-  return plan.priceBrl === null ? null : brl.format(plan.priceBrl);
+/** Preço do período, sem sufixo: "R$ 99" ou "R$ 990"; null quando sob consulta. */
+export function planPriceBrl(
+  plan: Plan,
+  period: BillingPeriod = "mensal",
+): string | null {
+  const price = period === "anual" ? plan.annualPriceBrl : plan.priceBrl;
+  return price === null ? null : brl.format(price);
 }
 
-/** "340", ou null quando o preço é definido em contrato. */
+/** Linha completa de preço exibida no card e no resumo para LLMs. */
+export function planPriceLabel(
+  plan: Plan,
+  period: BillingPeriod = "mensal",
+): string {
+  const starting =
+    period === "anual" && plan.annualStartingPriceBrl !== undefined
+      ? plan.annualStartingPriceBrl
+      : plan.startingPriceBrl;
+  if (starting !== undefined) {
+    const unit =
+      period === "anual" && plan.annualStartingPriceBrl !== undefined
+        ? "ano"
+        : "mês";
+    return `a partir de ${brl.format(starting)}/${unit} · escopo e SLA em contrato`;
+  }
+  const price = planPriceBrl(plan, period);
+  if (price === null) return "escopo e SLA em contrato";
+  return `${price}/${period === "anual" ? "ano" : "mês"}`;
+}
+
+/** Equivalente mensal do plano anual: "R$ 82,50/mês"; null sem cobrança anual. */
+export function planAnnualEquivalentBrl(plan: Plan): string | null {
+  return plan.annualPriceBrl === null
+    ? null
+    : `${brlCents.format(plan.annualPriceBrl / 12)}/mês`;
+}
+
+/** "340", ou null quando não há cota pública. */
 export function planCreditCount(plan: Plan): string | null {
   return plan.credits === null ? null : int.format(plan.credits);
 }
@@ -79,13 +114,18 @@ export function isPlanCode(value: string | null): value is PlanCode {
   return PLANS.some((plan) => plan.code === value);
 }
 
+export function isBillingPeriod(value: string | null): value is BillingPeriod {
+  return value === "mensal" || value === "anual";
+}
+
 export const PLANS: readonly Plan[] = [
   {
     code: "essencial",
     name: "Essencial",
     pitch: "Superfície pequena e conhecida, verificada toda a semana.",
     credits: 340,
-    priceBrl: 250,
+    priceBrl: 99,
+    annualPriceBrl: 990,
     bullets: [
       "5 alvos",
       "varredura semanal",
@@ -93,14 +133,15 @@ export const PLANS: readonly Plan[] = [
       "relatório em .md por varredura",
     ],
     featured: false,
-    cta: "buy",
+    cta: "signup",
   },
   {
     code: "continuo",
     name: "Contínuo",
     pitch: "A superfície não para. A verificação também não.",
     credits: 900,
-    priceBrl: 650,
+    priceBrl: 199,
+    annualPriceBrl: 1990,
     bullets: [
       "20 alvos",
       "varredura diária",
@@ -115,8 +156,8 @@ export const PLANS: readonly Plan[] = [
     name: "Operado",
     pitch: "Um operador dedicado revisa os críticos e acompanha a correção.",
     credits: 2600,
-    priceBrl: 1850,
-    from: true,
+    priceBrl: 899,
+    annualPriceBrl: 8990,
     bullets: [
       "100 alvos",
       "varredura a cada 6 horas",
@@ -124,7 +165,7 @@ export const PLANS: readonly Plan[] = [
       "operador dedicado",
     ],
     featured: false,
-    cta: "buy",
+    cta: "signup",
   },
   {
     code: "enterprise",
@@ -133,8 +174,11 @@ export const PLANS: readonly Plan[] = [
       "Superfície grande, regras próprias. Escopo e SLA desenhados com você.",
     credits: null,
     priceBrl: null,
+    annualPriceBrl: null,
+    startingPriceBrl: 2500,
+    annualStartingPriceBrl: 25000,
     bullets: [
-      "alvos sem teto",
+      "alvos sem limite",
       "cadência definida em contrato",
       "retenção sob medida",
       "canal direto com o operador",

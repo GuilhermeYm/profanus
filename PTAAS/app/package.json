@@ -3,14 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
     "test:a11y": "node --test tests/a11y-gates.test.ts",
     "test:e2e": "node --test tests/e2e.flow.test.ts",
-    "ci": "bash scripts/ci.sh"
+    "ci": "bash scripts/ci.sh",
+    "cliente": "node scripts/add-client.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.0.0",
@@ -25,19 +26,19 @@
     "drizzle-orm": "0.45.4",
     "ipaddr.js": "1.9.1",
     "motion": "^12.0.0",
-    "next": "^15.5.0",
+    "next": "^15.5.29",
     "ogl": "1.0.11",
     "pg": "^8.16.0",
     "postcss": "8.5.34",
     "radix-ui": "1.8.1",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "rough-notation": "0.5.1",
     "shiki": "4.6.0",
     "tailwind-merge": "3.7.2",
     "three": "0.187.0",
     "typescript": "^5.9.0",
-    "zod": "^4.1.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { Field } from "@/components/ui/field";
 import { AuthSubmit } from "./auth-submit";
 import { ConsentCheckbox, type ConsentVersions } from "./consent-checkbox";
@@ -9,11 +8,9 @@ import { FormAlert } from "./form-alert";
 import { authErrorMessage, postJson, type AuthFailureBody } from "./auth-api";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PASSWORD_HINT = "Mínimo 12 caracteres, com minúscula, maiúscula e dígito.";
 
 interface FieldErrors {
   email?: string;
-  password?: string;
   orgName?: string;
   consent?: string;
 }
@@ -25,19 +22,16 @@ const CONSENT_STALE = "Os Termos mudaram enquanto a página estava aberta. Recar
 function serverFieldErrors(body: AuthFailureBody | null): FieldErrors {
   const issues = body?.issues;
   const errors: FieldErrors = {};
-  if (issues?.email) errors.email = "Indique um email válido.";
-  if (issues?.password) errors.password = PASSWORD_HINT;
-  if (issues?.orgName) errors.orgName = "Indique o nome da organização (2 a 100 caracteres).";
+  if (issues?.email) errors.email = "Informe um e-mail válido.";
+  if (issues?.orgName) errors.orgName = "Use de 2 a 100 caracteres no nome da organização.";
   if (body?.field === "acceptedTerms" || body?.field === "acceptedPrivacy") errors.consent = CONSENT_STALE;
   return errors;
 }
 
 export function RegisterForm({ versions }: { versions: ConsentVersions }) {
-  const router = useRouter();
-
+  const [sent, setSent] = useState(false);
   const [orgName, setOrgName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -56,19 +50,10 @@ export function RegisterForm({ versions }: { versions: ConsentVersions }) {
     const trimmedEmail = email.trim();
 
     if (trimmedName.length < 2 || trimmedName.length > 100) {
-      errors.orgName = "Indique o nome da organização (2 a 100 caracteres).";
+      errors.orgName = "Use de 2 a 100 caracteres no nome da organização.";
     }
     if (!EMAIL_RE.test(trimmedEmail)) {
-      errors.email = "Indique um email válido.";
-    }
-    if (
-      password.length < 12 ||
-      password.length > 128 ||
-      !/[a-z]/.test(password) ||
-      !/[A-Z]/.test(password) ||
-      !/\d/.test(password)
-    ) {
-      errors.password = PASSWORD_HINT;
+      errors.email = "Informe um e-mail válido.";
     }
     if (!accepted) errors.consent = CONSENT_HINT;
     return errors;
@@ -81,14 +66,17 @@ export function RegisterForm({ versions }: { versions: ConsentVersions }) {
     const errors = validate();
     setFieldErrors(errors);
     setFormError(null);
-    if (Object.keys(errors).length > 0) return;
+    const first = errors.orgName ? "orgName" : errors.email ? "email" : errors.consent ? "consent" : null;
+    if (first) {
+      event.currentTarget.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
 
     setPending(true);
     try {
       const result = await postJson("/api/auth/register", {
         orgName: orgName.trim(),
         email: email.trim(),
-        password,
         acceptedTerms: versions.terms,
         acceptedPrivacy: versions.privacy,
       });
@@ -101,8 +89,7 @@ export function RegisterForm({ versions }: { versions: ConsentVersions }) {
         setFormError(authErrorMessage(result.status, result.body));
         return;
       }
-      router.replace("/dashboard");
-      router.refresh();
+      setSent(true);
     } catch {
       setFormError("Sem conexão com o servidor. Verifique a rede e tente de novo.");
     } finally {
@@ -110,12 +97,27 @@ export function RegisterForm({ versions }: { versions: ConsentVersions }) {
     }
   }
 
+  if (sent) {
+    return (
+      <div
+        role="status"
+        className="mt-6 border border-line-ui bg-void-900 p-4 font-mono text-body text-text-primary"
+      >
+        <p>Verifique seu e-mail para ativar a conta e definir a senha.</p>
+        <p className="mt-2 text-text-secondary">
+          O link vale 24 horas. Se o e-mail já tiver conta, enviamos uma orientação de acesso.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
       {formError ? <FormAlert>{formError}</FormAlert> : null}
 
       <Field
-        label="Organização"
+        label="Nome da organização"
+        className="max-sm:text-base"
         name="orgName"
         type="text"
         autoComplete="organization"
@@ -131,7 +133,8 @@ export function RegisterForm({ versions }: { versions: ConsentVersions }) {
       />
 
       <Field
-        label="Email"
+        label="E-mail"
+        className="max-sm:text-base"
         name="email"
         type="email"
         inputMode="email"
@@ -149,25 +152,7 @@ export function RegisterForm({ versions }: { versions: ConsentVersions }) {
         }}
       />
 
-      <Field
-        label="Senha"
-        name="password"
-        type="password"
-        autoComplete="new-password"
-        required
-        disabled={pending}
-        hint={PASSWORD_HINT}
-        value={password}
-        error={fieldErrors.password}
-        onChange={(event) => {
-          setPassword(event.target.value);
-          clearFieldError("password");
-          if (formError) setFormError(null);
-        }}
-      />
-
       <ConsentCheckbox
-        versions={versions}
         checked={accepted}
         disabled={pending}
         error={fieldErrors.consent}
@@ -179,7 +164,7 @@ export function RegisterForm({ versions }: { versions: ConsentVersions }) {
       />
 
       <AuthSubmit pending={pending} className="mt-1">
-        {pending ? "A criar organização" : "Criar organização"}
+        {pending ? "Criando conta…" : "Criar conta"}
       </AuthSubmit>
     </form>
   );

@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Symlinks do app apontam para fora da raiz; o Turbopack não pode segui-los
+   ao varrer candidatos do Tailwind. */
+@source not "../deploy";
+@source not "../scripts/harden-host.sh";
+
 @custom-variant hover-fine {
   @media (hover: hover) and (pointer: fine) {
     &:hover {
@@ -16,15 +21,15 @@
 /* ------------------------------------------------------------------ */
 
 @theme static {
-  /* Void — superfícies, tintadas para o vermelho */
-  --color-void-950: #0a0909;
-  --color-void-900: #100e0e;
-  --color-void-850: #171414;
-  --color-void-800: #1f1b1b;
-  --color-void-700: #2b2525;
-  --color-void-600: #463d3c;
+  /* Void — superfícies em preto obsidiana com acento carmesim */
+  --color-void-950: #050506;
+  --color-void-900: #0b0a0c;
+  --color-void-850: #120d10;
+  --color-void-800: #1b1115;
+  --color-void-700: #2a171c;
+  --color-void-600: #4a222a;
   /* Borda de controlo (≥3:1 sobre void-900) */
-  --color-line-ui: #6e6462;
+  --color-line-ui: #7c5e63;
 
   /* Paper — só em .scope-paper e impressão */
   --color-paper: #ece7e1;
@@ -39,18 +44,19 @@
   --color-paper-ok: #0f6a3f;
 
   /* Alabaster — texto sobre void */
-  --color-alabaster-100: #ede8e3;
-  --color-alabaster-300: #b0a8a4;
-  --color-alabaster-400: #948b87;
+  --color-alabaster-100: #f5f2f2;
+  --color-alabaster-200: #dfd8d9;
+  --color-alabaster-300: #b8aeb0;
+  --color-alabaster-400: #998c8f;
 
-  /* Acento — ember (o único) */
-  --color-ember: #ec2f24;
-  --color-ember-hot: #ff7a45;
-  --color-blood: #b41612;
-  --color-ember-text: #ff5a4a;
-  --color-on-ember: #0a0909;
-  --color-on-blood: #ede8e3;
-  --color-ember-wash: color-mix(in srgb, #ec2f24 10%, #0a0909);
+  /* Acento — carmesim de sinal (o único) */
+  --color-ember: #ff2a36;
+  --color-ember-hot: #ff4d57;
+  --color-blood: #b80d18;
+  --color-ember-text: #ff4d57;
+  --color-on-ember: #050506;
+  --color-on-blood: #f5f2f2;
+  --color-ember-wash: color-mix(in srgb, #ff2a36 12%, #050506);
 
   /* Aço — armário de alvos do painel (cena WebGL, lido via readToken) */
   --color-steel-100: #d5d8da;
@@ -59,15 +65,15 @@
   --color-steel-700: #5b6165;
 
   /* Aliases de migração (não usar em código novo) */
-  --color-ink: #0a0909;
-  --color-ink-2: #100e0e;
-  --color-ink-3: #171414;
-  --color-ink-4: #1f1b1b;
-  --color-line: #2b2525;
-  --color-text: #ede8e3;
-  --color-text-dim: #b0a8a4;
-  --color-ash: #b0a8a4;
-  --color-volt: #ec2f24;
+  --color-ink: #050506;
+  --color-ink-2: #0b0a0c;
+  --color-ink-3: #120d10;
+  --color-ink-4: #1b1115;
+  --color-line: #2a171c;
+  --color-text: #f5f2f2;
+  --color-text-dim: #b8aeb0;
+  --color-ash: #b8aeb0;
+  --color-volt: #ff2a36;
 
   /* Severidade/estado curtos */
   --color-ok: #3ddc84;
@@ -78,18 +84,18 @@
   --color-low: #5cdbd3;
 
   /* Semânticos */
-  --color-surface-base: #0a0909;
-  --color-surface-panel: #100e0e;
-  --color-surface-elevated: #171414;
-  --color-surface-interactive: #1f1b1b;
-  --color-surface-subtle: #171414;
-  --color-border-hairline: #2b2525;
-  --color-border-strong: #463d3c;
-  --color-border-active: #ec2f24;
-  --color-text-primary: #ede8e3;
-  --color-text-secondary: #b0a8a4;
-  --color-text-meta: #948b87;
-  --color-text-accent: #ff5a4a;
+  --color-surface-base: #050506;
+  --color-surface-panel: #0b0a0c;
+  --color-surface-elevated: #120d10;
+  --color-surface-interactive: #1b1115;
+  --color-surface-subtle: #120d10;
+  --color-border-hairline: #2a171c;
+  --color-border-strong: #4a222a;
+  --color-border-active: #ff2a36;
+  --color-text-primary: #f5f2f2;
+  --color-text-secondary: #b8aeb0;
+  --color-text-meta: #998c8f;
+  --color-text-accent: #ff4d57;
 
   /* Severidade (só severidade usa estas cores) */
   --color-sev-critical: #ff4d4d;
@@ -147,6 +153,13 @@
   --text-h3: 18px;
   --text-h3--line-height: 24px;
   --text-h3--letter-spacing: 0.01em;
+  /* Leitura longa (páginas jurídicas): texto corrido em Plex, medida ~70ch. */
+  --text-prose: 18px;
+  --text-prose--line-height: 30px;
+  --text-prose--font-weight: 400;
+  --text-prose-h: 22px;
+  --text-prose-h--line-height: 28px;
+  --text-prose-h--letter-spacing: 0.01em;
   --text-h2: clamp(24px, 1.6vw + 14px, 32px);
   --text-h2--line-height: 1;
   --text-h2--letter-spacing: -0.01em;
@@ -301,6 +314,13 @@
 /* Chanfro no canto superior direito + diagonal desenhada. */
 @utility chamfer {
   clip-path: polygon(0 0, calc(100% - var(--chamfer)) 0, 100% var(--chamfer), 100% 100%, 0 100%);
+}
+@utility cta-chamfer {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+@utility crimson-rule {
+  height: 1px;
+  background: linear-gradient(90deg, var(--color-ember) 0 56px, var(--color-void-700) 56px 100%);
 }
 @utility frame {
   position: relative;
@@ -841,42 +861,142 @@ code {
 }
 
 /* ------------------------------------------------------------------ */
-/* Botões (components/ui/button.tsx)                                   */
+/* Sistema de movimento de botões (compositor-only: transform/opacity) */
 /* ------------------------------------------------------------------ */
-.btn {
+.btn,
+.pf-btn {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  transition:
+    scale 120ms var(--ease-out),
+    border-color 160ms var(--ease-smooth),
+    background-color 160ms var(--ease-smooth),
+    color 160ms var(--ease-smooth),
+    opacity 120ms var(--ease-smooth);
 }
-/* preenchimento que sobe de baixo no hover — só transform */
-.btn::before {
+.btn:active:not(:disabled):not([aria-disabled="true"]),
+.pf-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  scale: 0.97;
+}
+
+/* Varredura direcional: entra pela esquerda (0%), sai pela direita (100%) */
+.btn::before,
+.pf-btn::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  transform: scaleY(0);
-  transform-origin: 50% 100%;
-  transition: transform 140ms var(--ease-smooth);
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  transition: transform 190ms var(--ease-out);
 }
-.btn-outline::before {
-  background: var(--color-surface-interactive);
+.btn-primary::before,
+.pf-btn-primary::before {
+  background: var(--color-ember-hot);
+}
+.btn-outline::before,
+.pf-btn-outline::before {
+  background: color-mix(in srgb, var(--color-ember) 14%, var(--color-void-850));
+  box-shadow: inset 2px 0 0 var(--color-ember);
 }
 .btn-ghost::before {
   background: var(--color-surface-subtle);
 }
-.btn-primary::before {
-  background: var(--color-blood);
+
+/* Reflexo especular diagonal em CTAs primários (dispara 1x no hover) */
+.pf-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset-block: -10%;
+  left: 0;
+  width: 36%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.26),
+    transparent
+  );
+  transform: translate3d(-190%, 0, 0) skewX(-20deg);
+  transition:
+    transform 0s linear 200ms,
+    opacity 140ms var(--ease-out);
 }
+
+/* Coreografia de ícone em revezamento (relay track) */
+.pf-relay {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.pf-relay-a,
+.pf-relay-b {
+  grid-area: 1 / 1;
+  transition:
+    transform 200ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+.pf-relay-right .pf-relay-b {
+  transform: translate3d(-125%, 0, 0);
+  opacity: 0;
+}
+.pf-relay-down .pf-relay-b {
+  transform: translate3d(0, -125%, 0);
+  opacity: 0;
+}
+.pf-relay-diag .pf-relay-b {
+  transform: translate3d(-115%, 115%, 0);
+  opacity: 0;
+}
+.pf-enter-arrow {
+  transition: transform 180ms var(--ease-snap);
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover::before {
-    transform: scaleY(1);
+  .btn:hover:not(:disabled)::before,
+  .pf-btn:hover:not(:disabled)::before {
+    transform: scaleX(1);
+    transform-origin: 0% 50%;
   }
-  .group:hover .btn-icon-arrow-right,
-  .group:hover .btn-icon-arrow-up-right {
-    transform: translateX(2px);
+  .pf-btn-primary:hover:not(:disabled)::after {
+    opacity: 1;
+    transform: translate3d(420%, 0, 0) skewX(-20deg);
+    transition:
+      transform 460ms var(--ease-out),
+      opacity 140ms var(--ease-out);
+  }
+  .pf-btn:hover:not(:disabled) .pf-relay-right .pf-relay-a {
+    transform: translate3d(125%, 0, 0);
+    opacity: 0;
+  }
+  .pf-btn:hover:not(:disabled) .pf-relay-right .pf-relay-b,
+  .pf-btn:hover:not(:disabled) .pf-relay-down .pf-relay-b,
+  .pf-btn:hover:not(:disabled) .pf-relay-diag .pf-relay-b {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  .pf-btn:hover:not(:disabled) .pf-relay-down .pf-relay-a {
+    transform: translate3d(0, 125%, 0);
+    opacity: 0;
+  }
+  .pf-btn:hover:not(:disabled) .pf-relay-diag .pf-relay-a {
+    transform: translate3d(115%, -115%, 0);
+    opacity: 0;
+  }
+  .pf-btn:hover:not(:disabled) .pf-enter-arrow {
+    transform: translate3d(2.5px, 0, 0);
+  }
+  .group:hover .btn-icon-arrow-right {
+    transform: translateX(2.5px);
   }
   .group:hover .btn-icon-arrow-up-right {
-    transform: translate(1.5px, -1.5px);
+    transform: translate(2px, -2px);
   }
   .group:hover .btn-icon-refresh {
     transform: rotate(180deg);
@@ -906,9 +1026,33 @@ code {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .btn,
+  .pf-btn {
+    transition:
+      border-color 120ms var(--ease-smooth),
+      background-color 120ms var(--ease-smooth),
+      color 120ms var(--ease-smooth),
+      opacity 120ms var(--ease-smooth);
+  }
+  .btn:active:not(:disabled):not([aria-disabled="true"]),
+  .pf-btn:active:not(:disabled):not([aria-disabled="true"]) {
+    scale: none;
+    opacity: 0.84;
+  }
   .btn::before,
+  .pf-btn::before,
+  .pf-btn-primary::after,
+  .pf-relay-a,
+  .pf-relay-b,
+  .pf-enter-arrow,
   .btn-icon {
     transition: none;
+    animation: none;
+  }
+  .btn::before,
+  .pf-btn::before,
+  .pf-btn-primary::after {
+    display: none;
   }
   .group:hover .btn-dl-arrow {
     animation: none;
@@ -926,38 +1070,38 @@ code {
 }
 
 /* ------------------------------------------------------------------ */
-/* Tema claro, opcional (`theme-light` no <body>); o padrão é o escuro. */
+/* Tema claro, opcional (`theme-light` no <html>); o padrão é o escuro. */
 /* Remapeia os tokens na raiz para cobrir scrollbar, portais e WebGL  */
 /* (readToken lê de :root). Contraste: texto ≥4.5:1, bordas ≥3:1.     */
 /* ------------------------------------------------------------------ */
-:root:has(.theme-light) {
+:root.theme-light {
   color-scheme: light;
 
-  --color-void-950: #f5f2ee;
-  --color-void-900: #fbfaf7;
-  --color-void-850: #efebe6;
-  --color-void-800: #e6e0da;
-  --color-void-700: #dbd4cd;
-  --color-void-600: #b8afa8;
-  --color-line-ui: #857b76;
+  --color-void-950: #d4cec5;
+  --color-void-900: #ded8ce;
+  --color-void-850: #d8d2c9;
+  --color-void-800: #cbc4bb;
+  --color-void-700: #b7aea3;
+  --color-void-600: #9d9389;
+  --color-line-ui: #6f665f;
 
   --color-alabaster-100: #1b1615;
   --color-alabaster-300: #4d4542;
-  --color-alabaster-400: #675e5a;
+  --color-alabaster-400: #4a423e;
 
   --color-ember: #bf241b;
-  --color-ember-hot: #b3211a;
+  --color-ember-hot: #a31812;
   --color-blood: #8c140f;
-  --color-ember-text: #b11c13;
+  --color-ember-text: #99140f;
   --color-on-ember: #fbfaf7;
   --color-on-blood: #fbfaf7;
-  --color-ember-wash: color-mix(in srgb, #bf241b 8%, #fbfaf7);
+  --color-ember-wash: color-mix(in srgb, #bf241b 8%, #ded8ce);
 
-  --color-ink: #f5f2ee;
-  --color-ink-2: #fbfaf7;
-  --color-ink-3: #efebe6;
-  --color-ink-4: #e6e0da;
-  --color-line: #dbd4cd;
+  --color-ink: #d4cec5;
+  --color-ink-2: #ded8ce;
+  --color-ink-3: #d8d2c9;
+  --color-ink-4: #cbc4bb;
+  --color-line: #b7aea3;
   --color-text: #1b1615;
   --color-text-dim: #4d4542;
   --color-ash: #4d4542;
@@ -970,18 +1114,18 @@ code {
   --color-med: #85610a;
   --color-low: #12716b;
 
-  --color-surface-base: #f5f2ee;
-  --color-surface-panel: #fbfaf7;
-  --color-surface-elevated: #fbfaf7;
-  --color-surface-interactive: #e6e0da;
-  --color-surface-subtle: #efebe6;
-  --color-border-hairline: #dbd4cd;
-  --color-border-strong: #b8afa8;
+  --color-surface-base: #d4cec5;
+  --color-surface-panel: #ded8ce;
+  --color-surface-elevated: #d8d2c9;
+  --color-surface-interactive: #cbc4bb;
+  --color-surface-subtle: #d8d2c9;
+  --color-border-hairline: #b7aea3;
+  --color-border-strong: #9d9389;
   --color-border-active: #bf241b;
   --color-text-primary: #1b1615;
   --color-text-secondary: #4d4542;
-  --color-text-meta: #675e5a;
-  --color-text-accent: #b11c13;
+  --color-text-meta: #4a423e;
+  --color-text-accent: #99140f;
 
   --color-sev-critical: #bd1f18;
   --color-sev-high: #ad4a15;
@@ -999,32 +1143,6 @@ code {
   --color-diff-del: #bd1f18;
 
   --grain-opacity: 0.025;
-}
-
-/* ------------------------------------------------------------------ */
-/* Luz quente opcional (components/fx/warm-light.tsx). Filtro âmbar em */
-/* multiply por cima de tudo; inerte a cliques. Entra e sai por        */
-/* opacidade, 600ms ease-smooth — é uma mudança de ambiente, não UI.   */
-/* ------------------------------------------------------------------ */
-:root {
-  --color-warm-light: #ffb54a;
-  --warm-light-opacity: 0.16;
-}
-
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 2147483000;
-  pointer-events: none;
-  background: var(--color-warm-light);
-  mix-blend-mode: multiply;
-  opacity: 0;
-  transition: opacity var(--motion-dur-5) var(--ease-smooth);
-}
-
-:root[data-warm="on"] body::after {
-  opacity: var(--warm-light-opacity);
 }
 
 /* Onda do rodapé público: deriva lenta, ida e volta, só transform. */
@@ -1135,3 +1253,5 @@ body::after {
     display: none;
   }
 }
+
+

@@ -1,114 +1,134 @@
-import type { CSSProperties } from "react";
+import { PLANS, planPriceLabel } from "@/app/precos/plans";
+import { RelayIcon } from "@/components/ui/button-motion";
 import Link from "next/link";
-import { MagnetSpark } from "@/components/fx/cta-motion";
-import { SpecularEdge } from "@/components/fx/specular-edge";
-import { ConsoleFrame } from "@/components/landing/console-frame";
-import { HeroTerminal } from "@/components/landing/hero-terminal";
-import { HeroHeadline } from "@/components/landing/hero-headline";
-import { HeroSlats } from "@/components/fx/hero-slats";
-import { Crosshair } from "@/components/hud/frame";
-import { TerminalCursor } from "@/components/fx/terminal-cursor";
+import { EvidenceDossier } from "./evidence-dossier";
+import { HeroGlobe } from "./hero-globe";
+import { HeroHeadline } from "./hero-headline";
 
-/** Atraso da entrada CSS (`.hero-enter`, landing.css). */
-const enter = (ms: number) => ({ style: { "--d": `${ms}ms` } as CSSProperties });
+const STEPS = [
+  {
+    code: "01",
+    title: "Escolha o plano",
+    body: "Crie sua conta, informe o domínio e escolha a frequência das varreduras.",
+  },
+  {
+    code: "02",
+    title: "Confirme o domínio",
+    body: "Use um registro TXT no DNS ou arquivo em /.well-known para comprovar a posse antes de qualquer pedido sair.",
+  },
+  {
+    code: "03",
+    title: "Receba a prova assinada",
+    body: "Veja cada falha confirmada com requisição, resposta, orientação de correção e hash SHA-256 em Markdown (.md).",
+  },
+] as const;
 
-/**
- * Herói (componente de servidor): manchete em display, prova à direita; o
- * frame sobrepõe a manchete a partir de 1024. A entrada é CSS e termina
- * visível sem JS; as ilhas cliente são o mar de lâminas WebGL de fundo, a manchete split-flap e a
- * consola.
- */
 export function Hero() {
+  const entry = PLANS.find((plan) => plan.code === "essencial");
 
   return (
-    <section
-      aria-labelledby="hero-title"
-      className="relative isolate px-4 pb-20 pt-28 md:px-5 lg:px-8 lg:pb-32 lg:pt-32"
-    >
-      <HeroSlats />
-
-      {/* Grade exposta: réguas verticais e cruzes nos cantos. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden lg:block">
-        <div className="mx-auto grid h-full max-w-[1280px] grid-cols-4 border-x border-void-700/60">
-          <span className="border-r border-void-700/60" />
-          <span className="border-r border-void-700/60" />
-          <span className="border-r border-void-700/60" />
-          <span />
-        </div>
-      </div>
-
-      <div className="relative mx-auto max-w-[1280px]">
-        <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
-          <div className="relative z-20 min-w-0 lg:col-start-1 lg:col-end-9 lg:row-start-1">
-            <HeroHeadline />
-
-            <p
-              {...enter(260)}
-              className="hero-enter mt-8 max-w-[34rem] text-pretty text-body text-alabaster-300"
-            >
-              Verificação contínua da superfície de ataque. Cada achado chega com o
-              pedido, a resposta e o hash — pronto para colar no ticket.
+    <>
+      <section
+        aria-labelledby="hero-title"
+        className="hero-stage relative overflow-hidden border-b border-void-700 px-4 pt-16 md:px-5 lg:px-8"
+      >
+        <div className="hero-layout relative mx-auto max-w-[1280px]">
+          <div className="relative z-10 min-w-0">
+            <p className="inline-flex items-center gap-2.5 border border-void-600 bg-void-900 px-3 py-1.5 font-mono text-micro uppercase tracking-[0.08em] text-alabaster-200">
+              <span aria-hidden="true" className="size-2 bg-ember" />
+              Pentest operado sob autorização
             </p>
-
-            <div
-              {...enter(320)}
-              className="hero-enter mt-8 flex flex-col items-start gap-5 sm:flex-row sm:items-center"
-            >
-              <MagnetSpark>
+            <HeroHeadline />
+            <p className="mt-6 max-w-[36rem] text-balance font-text text-lg leading-relaxed text-alabaster-200">
+              Um especialista testa seu site ou API com sua autorização.
+              Você recebe um relatório com evidências e orientações para corrigir cada falha.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 font-mono text-body font-semibold uppercase min-[769px]:flex-row">
               <Link
                 href="/registro"
-                className="relative isolate group inline-flex h-11 items-center justify-center gap-2 bg-ember px-5 font-mono text-micro font-medium uppercase text-on-ember transition-colors duration-140 ease-smooth hover-fine:bg-ember-hot active:translate-y-px active:bg-blood active:text-alabaster-100"
+                className="pf-btn pf-btn-primary cta-chamfer inline-flex h-13 w-full items-center justify-center gap-5 bg-ember px-6 text-on-ember active:bg-blood active:text-on-blood min-[769px]:w-auto"
               >
-                <SpecularEdge />
-                <span className="relative z-[2] inline-flex items-center gap-2">
-                  Criar conta e cadastrar domínio
+                Criar conta
+                <RelayIcon kind="right" size={18} />
+              </Link>
+              <a
+                href="#planos"
+                className="pf-btn pf-btn-outline inline-flex h-13 w-full items-center justify-center gap-5 border border-void-600 bg-void-900/90 px-6 text-alabaster-100 hover-fine:border-ember min-[769px]:w-auto"
+              >
+                Ver planos
+                <RelayIcon kind="down" size={16} />
+              </a>
+            </div>
+
+            <dl className="mt-8 grid grid-cols-1 gap-3 border-t border-void-700 pt-5 sm:grid-cols-3">
+              <div className="min-w-0">
+                <dt className="font-mono text-micro uppercase text-alabaster-400">Entrada</dt>
+                <dd className="mt-1 font-mono text-[13px] font-semibold text-alabaster-100 tabular-nums">
+                  {entry ? `A partir de ${planPriceLabel(entry)}` : "Cadastro sem cartão"}
+                </dd>
+                <dd className="font-text text-xs text-alabaster-300">Cadastro sem cartão</dd>
+              </div>
+              <div className="min-w-0 border-void-700 sm:border-l sm:pl-4">
+                <dt className="font-mono text-micro uppercase text-alabaster-400">Autorização</dt>
+                <dd className="mt-1 font-mono text-[13px] font-semibold text-alabaster-100">
+                  Posse por DNS ou HTTP
+                </dd>
+                <dd className="font-text text-xs text-alabaster-300">Obrigatória antes do teste</dd>
+              </div>
+              <div className="min-w-0 border-void-700 sm:border-l sm:pl-4">
+                <dt className="font-mono text-micro uppercase text-alabaster-400">Entrega</dt>
+                <dd className="mt-1 font-mono text-[13px] font-semibold text-alabaster-100">
+                  Relatório .md + SHA-256
+                </dd>
+                <dd className="font-text text-xs text-alabaster-300">Pedido, resposta e correção</dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* Globo interativo 3D com contornos de domínio público do Natural Earth. */}
+          <HeroGlobe />
+        </div>
+      </section>
+
+      <section
+        id="como-funciona"
+        aria-labelledby="etapas-title"
+        className="border-b border-void-700 bg-void-900 px-4 md:px-5 lg:px-8"
+      >
+        <div className="mx-auto max-w-[1280px] py-12 lg:py-16">
+          <h2 id="etapas-title" className="font-display text-h2 font-bold uppercase text-alabaster-100">
+            Como funciona
+          </h2>
+          <div aria-hidden="true" className="crimson-rule mt-4" />
+
+          <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-start">
+            <ol className="divide-y divide-void-700 border border-void-700 bg-void-950 lg:col-span-5">
+              {STEPS.map((step) => (
+                <li key={step.title} className="flex gap-4 p-5 sm:p-6">
                   <span
                     aria-hidden="true"
-                    className="inline-block transition-transform duration-140 ease-snap group-hover-fine:translate-x-[2px] group-hover-fine:-translate-y-[2px]"
+                    className="grid size-9 shrink-0 place-items-center border border-ember/40 bg-ember-wash font-mono text-micro font-bold tabular-nums text-ember-text"
                   >
-                    ↗
+                    {step.code}
                   </span>
-                </span>
-              </Link>
-              </MagnetSpark>
-              <Link
-                href="/#exemplo"
-                className="inline-flex h-11 items-center font-mono text-micro font-medium uppercase text-alabaster-300 underline decoration-void-600 decoration-1 underline-offset-[6px] transition-colors duration-140 ease-smooth hover-fine:text-alabaster-100 hover-fine:decoration-ember"
-              >
-                Ver um relatório de exemplo
-              </Link>
-            </div>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl font-bold uppercase text-alabaster-100">
+                      {step.title}
+                    </h3>
+                    <p className="mt-2 max-w-[44ch] text-pretty font-text text-base leading-6 text-alabaster-300">
+                      {step.body}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
 
-            <div {...enter(380)} className="hero-enter mt-8 space-y-3 lg:w-[calc(75%-1.5rem)]">
-              <HeroTerminal />
-              <p className="flex items-center text-micro font-medium uppercase text-alabaster-300">
-                <span aria-hidden="true" className="mr-2 text-ember-text">
-                  &gt;
-                </span>
-                POSSE PRIMEIRO
-                <TerminalCursor className="ml-1 text-ember" />
-              </p>
+            <div className="min-w-0 lg:col-span-7">
+              <EvidenceDossier />
             </div>
           </div>
-
-          <div
-            {...enter(180)}
-            className="hero-enter relative z-10 min-w-0 lg:col-start-7 lg:col-end-13 lg:row-start-1 lg:mt-[11rem]"
-          >
-            <ConsoleFrame />
-            <p className="sr-only">
-              Prévia do console: doze alvos monitorados, um achado crítico e duas
-              varreduras em execução. A lista mostra três alvos, com severidade
-              crítica, alta e média.
-            </p>
-          </div>
         </div>
-
-        <div className="hidden lg:block">
-          <Crosshair corner="tl" />
-          <Crosshair corner="tr" />
-        </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

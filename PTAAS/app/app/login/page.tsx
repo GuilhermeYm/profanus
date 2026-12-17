@@ -26,7 +26,7 @@ export default function LoginPage() {
           Entrar
         </h1>
         <p className="mt-2 text-body text-alabaster-300">
-          Acesse o console da sua organização. A sessão fica neste dispositivo.
+          Use o e-mail e a senha da sua conta Profanus.
         </p>
 
         <Suspense
@@ -41,7 +41,7 @@ export default function LoginPage() {
             href="/registro"
             className="text-ember-text underline decoration-ember underline-offset-4 transition-colors duration-140 ease-smooth hover:text-alabaster-100"
           >
-            Criar organização
+            Criar conta
           </Link>
         </p>
       </section>

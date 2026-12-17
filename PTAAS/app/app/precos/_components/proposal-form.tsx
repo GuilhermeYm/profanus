@@ -2,6 +2,8 @@
 
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
+import { BillingPeriodToggle, useBillingPeriod } from "../billing";
+import { RelayIcon } from "@/components/ui/button-motion";
 import { Field } from "@/components/ui/field";
 import { StatusGlyph } from "@/components/ui/status-mark";
 import {
@@ -11,7 +13,14 @@ import {
   normalizeCnpj,
 } from "@/lib/cnpj";
 import { salesWhatsappHref } from "@/lib/sales";
-import { PLANS, isPlanCode, planCreditCount, type PlanCode } from "../plans";
+import {
+  PLANS,
+  isBillingPeriod,
+  isPlanCode,
+  planCreditCount,
+  type BillingPeriod,
+  type PlanCode,
+} from "../plans";
 
 interface FieldErrors {
   name?: string;
@@ -25,6 +34,7 @@ const MAX_TARGETS = 10_000;
 
 function composeMessage(
   plan: PlanCode,
+  period: BillingPeriod,
   name: string,
   company: string,
   cnpj: string,
@@ -33,6 +43,7 @@ function composeMessage(
   const chosen = PLANS.find((p) => p.code === plan)!;
   return [
     `Olá, quero uma proposta do plano ${chosen.name}.`,
+    `Período: ${period}`,
     `Nome: ${name}`,
     `Empresa: ${company}`,
     `CNPJ: ${cnpj}`,
@@ -40,19 +51,28 @@ function composeMessage(
   ].join("\n");
 }
 
-/** Lê ?plano= sem tirar o formulário do HTML estático (useSearchParams fica isolado no seu Suspense). */
-function PlanFromUrl({ onPlan }: { onPlan: (plan: PlanCode) => void }) {
-  const requested = useSearchParams().get("plano");
-  // Um CTA de plano nesta mesma página muda só o ?plano=; a escolha acompanha.
+/** Lê ?plano= e ?periodo= sem tirar o formulário do HTML estático. */
+function PlanFromUrl({
+  onPlan,
+  onPeriod,
+}: {
+  onPlan: (plan: PlanCode) => void;
+  onPeriod: (period: BillingPeriod) => void;
+}) {
+  const searchParams = useSearchParams();
+  const requested = searchParams.get("plano");
+  const requestedPeriod = searchParams.get("periodo");
   useEffect(() => {
     if (isPlanCode(requested)) onPlan(requested);
-  }, [requested, onPlan]);
+    if (isBillingPeriod(requestedPeriod)) onPeriod(requestedPeriod);
+  }, [requested, requestedPeriod, onPlan, onPeriod]);
   return null;
 }
 
 /** Pedido de proposta: compõe a mensagem e abre o WhatsApp de vendas. Nada é enviado nem guardado por este site. */
 export function ProposalForm() {
   const [plan, setPlan] = useState<PlanCode>("continuo");
+  const { period, setPeriod } = useBillingPeriod();
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [cnpj, setCnpj] = useState("");
@@ -95,6 +115,7 @@ export function ProposalForm() {
     const href = salesWhatsappHref(
       composeMessage(
         plan,
+        period,
         name.trim(),
         company.trim(),
         formatCnpj(cnpj),
@@ -110,7 +131,7 @@ export function ProposalForm() {
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
       <Suspense fallback={null}>
-        <PlanFromUrl onPlan={setPlan} />
+        <PlanFromUrl onPlan={setPlan} onPeriod={setPeriod} />
       </Suspense>
       <fieldset className="flex min-w-0 flex-col gap-2">
         <legend className="mb-2 text-micro font-medium uppercase text-text-secondary">
@@ -141,9 +162,7 @@ export function ProposalForm() {
                   {p.name}
                 </span>
                 <span className="font-mono text-micro tabular-nums text-alabaster-400">
-                  {credits
-                    ? `${p.from ? "a partir de " : ""}${credits} créditos/mês`
-                    : "sob consulta"}
+                  {credits ? `${credits} créditos/mês` : "sob consulta"}
                 </span>
               </label>
             );
@@ -151,8 +170,14 @@ export function ProposalForm() {
         </div>
       </fieldset>
 
+      <div className="flex flex-col items-start gap-2">
+        <span aria-hidden="true" className="text-micro uppercase text-text-secondary">Período de cobrança</span>
+        <BillingPeriodToggle name="periodo-proposta" />
+      </div>
+
       <div className="grid items-start gap-5 sm:grid-cols-2">
         <Field
+          className="max-sm:h-11 max-sm:text-base"
           id="proposta-name"
           label="Seu nome"
           autoComplete="name"
@@ -165,6 +190,7 @@ export function ProposalForm() {
           }}
         />
         <Field
+          className="max-sm:h-11 max-sm:text-base"
           id="proposta-company"
           label="Empresa"
           autoComplete="organization"
@@ -193,7 +219,7 @@ export function ProposalForm() {
               ? "Dígitos verificadores conferem."
               : "Aceita também o CNPJ alfanumérico."
           }
-          className="tabular-nums uppercase"
+          className="tabular-nums uppercase max-sm:h-11 max-sm:text-base"
           adornment={
             cnpjValid ? (
               // Carimba o quadrado e desenha o visto: o mesmo sinal de "verificado" do console.
@@ -209,12 +235,13 @@ export function ProposalForm() {
         />
 
         <Field
+          className="max-sm:h-11 max-sm:text-base"
           id="proposta-targets"
           label="Quantos domínios"
           inputMode="numeric"
           autoComplete="off"
           placeholder="5"
-          hint="Só a quantidade. Os domínios são cadastrados dentro da conta, e nenhum é varrido antes de você provar a posse por DNS TXT, arquivo .well-known ou e-mail do domínio."
+          hint="Informe apenas a quantidade. Você cadastra os domínios na sua conta."
           required
           value={targets}
           error={errors.targets}
@@ -228,13 +255,13 @@ export function ProposalForm() {
       <div className="flex flex-col gap-3 border-t border-void-700 pt-5">
         <button
           type="submit"
-          className="inline-flex h-11 items-center justify-center gap-2 border border-ember bg-ember px-5 font-mono text-micro font-medium uppercase text-on-ember transition-[background-color,color] duration-140 ease-smooth hover:bg-ember-hot focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-hot active:translate-y-px active:bg-blood active:text-alabaster-100 sm:w-fit"
+          className="pf-btn pf-btn-primary cta-chamfer inline-flex h-11 items-center justify-center gap-2.5 border border-ember bg-ember px-5 font-mono text-micro font-semibold uppercase text-on-ember focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-hot active:bg-blood active:text-on-blood sm:w-fit"
         >
-          Enviar pedido pelo WhatsApp
-          <span aria-hidden="true">↗</span>
+          Revisar no WhatsApp
+          <RelayIcon kind="up-right" size={15} />
         </button>
         <p className="text-micro normal-case tracking-normal text-alabaster-400">
-          O WhatsApp abre com o pedido escrito; você revisa e envia. Este site
+          O WhatsApp abre com o pedido pronto para você revisar e enviar. Este site
           não guarda os dados.
         </p>
         <p

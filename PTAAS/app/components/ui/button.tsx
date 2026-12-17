@@ -18,12 +18,12 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  */
 const VARIANT: Record<ButtonVariant, string> = {
   primary:
-    "border border-ember bg-ember text-on-ember hover-fine:not-disabled:border-ember-hot hover-fine:not-disabled:bg-ember-hot " +
+    "btn-primary pf-btn-primary border border-ember bg-ember text-on-ember hover-fine:not-disabled:border-ember-hot " +
     "active:not-disabled:border-blood active:not-disabled:bg-blood active:not-disabled:text-on-blood",
   outline:
-    "border border-line-ui bg-void-900 text-text-primary hover-fine:not-disabled:border-text-meta hover-fine:not-disabled:bg-void-800",
+    "btn-outline border border-line-ui bg-void-900 text-text-primary hover-fine:not-disabled:border-ember",
   ghost:
-    "border border-transparent bg-transparent text-text-secondary underline decoration-transparent underline-offset-4 " +
+    "btn-ghost border border-transparent bg-transparent text-text-secondary underline decoration-transparent underline-offset-4 " +
     "hover-fine:not-disabled:text-text-primary hover-fine:not-disabled:decoration-ember",
 };
 
@@ -34,9 +34,8 @@ const SIZE: Record<ButtonSize, string> = {
 };
 
 const BASE =
-  "group relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-none font-mono text-micro font-semibold uppercase " +
-  "cursor-pointer transition-[border-color,background-color,color,text-decoration-color,scale,opacity] duration-(--motion-dur-1) ease-snap " +
-  "active:not-disabled:scale-[0.97] motion-reduce:active:not-disabled:scale-100 motion-reduce:active:not-disabled:opacity-80 " +
+  "btn group relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-none font-mono text-micro font-semibold uppercase " +
+  "cursor-pointer " +
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember " +
   "disabled:cursor-not-allowed disabled:border-void-700 disabled:bg-void-850 disabled:text-text-meta disabled:no-underline";
 

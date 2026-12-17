@@ -21,9 +21,9 @@ export function AuthBackdrop() {
   useEffect(() => {
     setPalette({
       colors: [
-        readToken("--color-alabaster-400", "#675e5a"),
-        readToken("--color-alabaster-300", "#4d4542"),
-        readToken("--color-ember", "#cf2a20"),
+        readToken("--color-void-600", "#4a222a"),
+        readToken("--color-blood", "#b80d18"),
+        readToken("--color-ember", "#ff2a36"),
       ],
       font: readToken("--font-mono", "ui-monospace, monospace"),
     });

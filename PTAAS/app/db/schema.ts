@@ -33,6 +33,8 @@ export const orgs = pgTable('orgs', {
   name: text('name').notNull(),
   slug: text('slug').notNull().unique(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  /** Tokens do portal (/p/<token>) emitidos até este instante deixam de abrir (0011). */
+  portalRevokedBefore: timestamp('portal_revoked_before', { withTimezone: true }),
 });
 
 export const users = pgTable('users', {
@@ -45,6 +47,31 @@ export const users = pgTable('users', {
   role: text('role').notNull().default('owner'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+/**
+ * Cadastro pendente de confirmação de e-mail (0018). Global por desenho: ainda
+ * não existe org. A conta real só nasce em finalizePendingRegistration().
+ */
+export const pendingRegistrations = pgTable(
+  'pending_registrations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    email: citext('email').notNull(),
+    orgName: text('org_name').notNull(),
+    acceptedTerms: text('accepted_terms').notNull(),
+    acceptedPrivacy: text('accepted_privacy').notNull(),
+    tokenHash: bytea('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    requestedIp: text('requested_ip'),
+    userAgent: text('user_agent'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('pending_registrations_token').on(table.tokenHash),
+    index('pending_registrations_expiry').on(table.expiresAt),
+  ],
+);
 
 export const sessions = pgTable(
   'sessions',
@@ -130,6 +157,8 @@ export const authorizations = pgTable(
     acceptedUa: text('accepted_ua'),
     declaredPowers: boolean('declared_powers').notNull().default(false),
     notifiedProvider: boolean('notified_provider').notNull().default(false),
+    /** Versão da carta usada (0015); content/legal/letter-map.json mapeia termos -> carta. */
+    letterVersion: text('letter_version'),
   },
   (table) => [
     index('authorizations_org_id_idx').on(table.orgId),
@@ -208,6 +237,12 @@ export const runs = pgTable('runs', {
   authorizationId: uuid('authorization_id').references(() => authorizations.id),
   /** sha256 do scope.json canônico — preenchido em F3. */
   scopeSha256: text('scope_sha256'),
+  /** Bytes exatos do scope.json canônico cujo sha256 está em scope_sha256 (0012). */
+  scopeCanonical: text('scope_canonical'),
+  /** live | fixture (0012). fixture nunca reserva nem liquida créditos. */
+  mode: text('mode').notNull().default('live'),
+  /** Plano pedido pelo operador em /api/internal/run (0011); nulo nos runs de sessão. */
+  plan: text('plan').references(() => plans.code),
   startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
   finishedAt: timestamp('finished_at', { withTimezone: true }),
   counters: jsonb('counters').$type<Record<string, number>>().default({}).notNull(),
@@ -215,6 +250,11 @@ export const runs = pgTable('runs', {
   // Achado do Puma: valor inválido aqui vai ao motor e sai em run error (com
   // refund) — não perde crédito, mas polui a fila. O banco recusa na entrada.
   check('runs_profile_check', sql`${table.profile} in ('quick', 'standard', 'deep')`),
+  check('runs_mode_check', sql`${table.mode} in ('live', 'fixture')`),
+  check(
+    'runs_state_check',
+    sql`${table.state} in ('pending', 'running', 'done', 'error', 'cancelled')`,
+  ),
 ]);
 
 export const findings = pgTable(
@@ -406,8 +446,15 @@ export const creditTransactions = pgTable(
     /** run_id, id do pagamento no gateway ou motivo do ajuste. */
     reference: text('reference'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    /** Idempotency-Key do ajuste administrativo (0017); única por org quando presente. */
+    idempotencyKey: text('idempotency_key'),
   },
-  (table) => [index('credit_tx_org_created_idx').on(table.orgId, table.createdAt)],
+  (table) => [
+    index('credit_tx_org_created_idx').on(table.orgId, table.createdAt),
+    uniqueIndex('credit_tx_org_idempotency_key_idx')
+      .on(table.orgId, table.idempotencyKey)
+      .where(sql`${table.idempotencyKey} is not null`),
+  ],
 );
 
 /**
@@ -483,5 +530,111 @@ export const creditPayments = pgTable(
   (table) => [
     uniqueIndex('credit_payments_gateway_id_idx').on(table.gateway, table.gatewayPaymentId),
     index('credit_payments_org_created_idx').on(table.orgId, table.createdAt),
+  ],
+);
+
+/** Relatório selado, um por run (0011). Imutável: o banco recusa UPDATE. */
+export const reports = pgTable(
+  'reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orgId: uuid('org_id')
+      .notNull()
+      .references(() => orgs.id, { onDelete: 'cascade' }),
+    runId: uuid('run_id')
+      .notNull()
+      .references(() => runs.id, { onDelete: 'cascade' }),
+    sha256: text('sha256').notNull(),
+    markdown: text('markdown').notNull(),
+    bytes: integer('bytes').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('reports_run_id_idx').on(table.runId),
+    index('reports_org_id_created_at_idx').on(table.orgId, table.createdAt.desc()),
+    check('reports_sha256_check', sql`${table.sha256} ~ '^[0-9a-f]{64}$'`),
+  ],
+);
+
+/** Uma linha por tentativa de envio do relatório (0011). `failed` não é erro da entrega. */
+export const deliveries = pgTable(
+  'deliveries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orgId: uuid('org_id')
+      .notNull()
+      .references(() => orgs.id, { onDelete: 'cascade' }),
+    runId: uuid('run_id')
+      .notNull()
+      .references(() => runs.id, { onDelete: 'cascade' }),
+    reportId: uuid('report_id').references(() => reports.id, { onDelete: 'set null' }),
+    email: text('email').notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).defaultNow().notNull(),
+    /** sent | failed */
+    state: text('state').notNull(),
+    error: text('error'),
+    providerId: text('provider_id'),
+  },
+  (table) => [
+    index('deliveries_run_id_sent_at_idx').on(table.runId, table.sentAt.desc()),
+    index('deliveries_org_id_sent_at_idx').on(table.orgId, table.sentAt.desc()),
+    check('deliveries_state_check', sql`${table.state} in ('sent', 'failed')`),
+  ],
+);
+
+/** Nonces do HMAC interno (0013). Global, sem RLS: o callback chega sem org. */
+export const hmacNonces = pgTable(
+  'hmac_nonces',
+  {
+    nonce: text('nonce').primaryKey(),
+    route: text('route').notNull(),
+    bodySha256: text('body_sha256').notNull(),
+    status: integer('status'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('hmac_nonces_created_at_idx').on(table.createdAt)],
+);
+
+/** Pedido de run do cliente; o operador decide e cria o run (0014). */
+export const runRequests = pgTable(
+  'run_requests',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orgId: uuid('org_id')
+      .notNull()
+      .references(() => orgs.id, { onDelete: 'cascade' }),
+    assetId: uuid('asset_id')
+      .notNull()
+      .references(() => assets.id, { onDelete: 'cascade' }),
+    /** scan | retest */
+    kind: text('kind').notNull(),
+    retestOf: uuid('retest_of').references(() => runs.id),
+    /** quick | standard | deep */
+    profile: text('profile').notNull(),
+    note: text('note'),
+    /** requested | accepted | rejected | fulfilled | cancelled */
+    state: text('state').notNull().default('requested'),
+    requestedBy: uuid('requested_by').references(() => users.id),
+    decidedBy: text('decided_by'),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    decisionReason: text('decision_reason'),
+    runId: uuid('run_id')
+      .unique()
+      .references(() => runs.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('run_requests_org_id_created_at_idx').on(table.orgId, table.createdAt.desc()),
+    uniqueIndex('run_requests_open_asset_idx')
+      .on(table.assetId)
+      .where(sql`${table.state} in ('requested', 'accepted')`),
+    check('run_requests_kind_check', sql`${table.kind} in ('scan', 'retest')`),
+    check('run_requests_profile_check', sql`${table.profile} in ('quick', 'standard', 'deep')`),
+    check(
+      'run_requests_state_check',
+      sql`${table.state} in ('requested', 'accepted', 'rejected', 'fulfilled', 'cancelled')`,
+    ),
+    check('run_requests_note_check', sql`${table.note} is null or length(${table.note}) <= 2000`),
   ],
 );

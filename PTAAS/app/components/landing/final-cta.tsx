@@ -1,57 +1,30 @@
 import Link from "next/link";
-import { MagnetSpark } from "@/components/fx/cta-motion";
-import { SpecularEdge } from "@/components/fx/specular-edge";
-import { Reveal } from "@/components/landing/motion-primitives";
-import { HazardBand } from "@/components/hud/hazard-band";
+import { RelayIcon } from "@/components/ui/button-motion";
 
-/** Pedido: faixa de 2 células sob a faixa de perigo. Âncora `#pedido` usada pelo nav e pela página de preços. */
 export function FinalCta() {
   return (
-    <section id="pedido" aria-labelledby="pedido-title" className="relative scroll-mt-16 border-t border-void-700">
-      <HazardBand />
-      <div className="px-4 pb-24 pt-12 md:px-5 lg:px-8 lg:pb-32 lg:pt-20">
-        <div className="mx-auto max-w-[1280px]">
-          <div className="grid gap-px border border-void-700 bg-void-700 lg:grid-cols-2">
-            <div className="flex flex-col justify-between gap-8 bg-void-950 p-4 sm:p-8">
-              <Reveal>
-                <h2
-                  id="pedido-title"
-                  className="text-balance font-display text-h2 font-bold uppercase text-alabaster-100"
-                >
-                  Comece pela posse.
-                  <span className="block text-ember-text">O resto é prova.</span>
-                </h2>
-              </Reveal>
-              <MagnetSpark>
-              <Link
-                href="/registro"
-                className="cta-sheen group inline-flex h-11 w-fit items-center justify-center gap-2 bg-ember px-5 font-mono text-micro font-medium uppercase text-on-ember transition-colors duration-140 ease-smooth hover-fine:bg-ember-hot active:translate-y-px active:bg-blood active:text-alabaster-100"
-              >
-                <SpecularEdge />
-                <span className="relative z-[2] inline-flex items-center gap-2">
-                  Criar conta e cadastrar domínio
-                  <span
-                    aria-hidden="true"
-                    className="inline-block transition-transform duration-140 ease-snap group-hover-fine:translate-x-[2px] group-hover-fine:-translate-y-[2px]"
-                  >
-                    ↗
-                  </span>
-                </span>
-              </Link>
-              </MagnetSpark>
-            </div>
-
-            <div className="flex flex-col justify-between gap-6 bg-void-950 p-4 sm:p-8">
-              <p className="text-pretty text-body text-alabaster-300">
-                Crie sua conta, cadastre um domínio e confirme a posse para iniciar a
-                primeira varredura com evidência. Sem agente instalado, sem cartão.
-              </p>
-              <p className="text-balance font-mono text-micro font-medium uppercase text-alabaster-400">
-                só superfícies com posse comprovada
-              </p>
-            </div>
-          </div>
+    <section
+      id="pedido"
+      aria-labelledby="pedido-title"
+      className="hero-stage landing-section relative border-t-2 border-t-ember bg-void-900 px-4 md:px-5 lg:px-8"
+    >
+      <div className="mx-auto flex max-w-[1280px] flex-col justify-between gap-6 border border-void-600 bg-void-950/90 p-6 sm:p-8 md:flex-row md:items-center lg:p-10">
+        <div className="min-w-0">
+          <h2 id="pedido-title" className="text-balance font-display text-h2 font-bold uppercase text-alabaster-100">
+            Comece pelo seu domínio
+          </h2>
+          <div aria-hidden="true" className="crimson-rule mt-3 max-w-64" />
+          <p className="mt-4 max-w-[54ch] text-pretty font-text text-lg text-alabaster-200">
+            Crie sua conta sem cartão. Você só paga após confirmar a posse do domínio.
+          </p>
         </div>
+        <Link
+          href="/registro"
+          className="pf-btn pf-btn-primary cta-chamfer inline-flex h-13 w-full shrink-0 items-center justify-center gap-5 bg-ember px-7 font-mono text-body font-semibold uppercase text-on-ember active:bg-blood active:text-on-blood md:w-auto"
+        >
+          Criar conta
+          <RelayIcon kind="right" size={18} />
+        </Link>
       </div>
     </section>
   );

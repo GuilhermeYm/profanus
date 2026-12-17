@@ -1,181 +1,148 @@
 "use client";
 
 import Link from "next/link";
-import { SpecularEdge } from "@/components/fx/specular-edge";
-import { Spark } from "@/components/fx/cta-motion";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Wordmark } from "@/components/brand/wordmark";
+import { RelayIcon } from "@/components/ui/button-motion";
 import "./nav-dock.css";
 
-const SCROLLED_AT = 24;
-const HIDE_AFTER = 120;
-/** Movimento mínimo (px) antes de decidir a direção; evita piscar em trackpad. */
-const DIRECTION_SLOP = 4;
+const LINKS = [
+  { key: "como-funciona", label: "Como funciona" },
+  { key: "clientes", label: "Clientes" },
+  { key: "planos", label: "Planos" },
+  { key: "perguntas", label: "Perguntas" },
+] as const;
 
-/** Secções que o nav pode marcar como activas. */
-export type NavDockActive = "como-funciona" | "planos";
+export type NavDockActive = (typeof LINKS)[number]["key"];
 
 export interface NavDockProps {
-  /** Marca o link correspondente com `aria-current`. */
   active?: NavDockActive | undefined;
   className?: string | undefined;
 }
 
-const LINKS = [
-  { key: "como-funciona", label: "Como funciona", href: "/#como-funciona" },
-  { key: "planos", label: "Planos", href: "/#planos" },
-] as const satisfies ReadonlyArray<{
-  key: NavDockActive;
-  label: string;
-  href: "/#como-funciona" | "/#planos";
-}>;
-
-const CELL = "flex h-full items-center border-l border-void-700 px-5";
-
-/**
- * Barra superior: células de 64px com divisórias de 1px. Marca, links com
- * "+" entre eles, Entrar e o CTA. <1024: marca + menu (details).
- */
 export function NavDock({ active, className = "" }: NavDockProps) {
-  const headerRef = useRef<HTMLElement | null>(null);
-  const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  const menu = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
-    const header = headerRef.current;
-    if (!header) return;
-
-    let anchor = window.scrollY;
-    let frame = 0;
-
-    const update = (): void => {
-      frame = 0;
-      const y = window.scrollY;
-      setScrolled(y > SCROLLED_AT);
-
-      // Foco ou menu aberto dentro do header: nunca esconder.
-      const pinned = header.contains(document.activeElement) || header.querySelector("details[open]") !== null;
-      if (pinned || y < HIDE_AFTER) {
-        setHidden(false);
-        anchor = y;
-        return;
-      }
-
-      const delta = y - anchor;
-      if (Math.abs(delta) <= DIRECTION_SLOP) return;
-      setHidden(delta > 0);
-      anchor = y;
+    const panel = menu.current;
+    if (!panel) return;
+    const closeOutside = (event: Event) => {
+      if (!panel.contains(event.target as Node)) panel.open = false;
     };
-
-    const schedule = (): void => {
-      if (frame === 0) frame = requestAnimationFrame(update);
-    };
-
-    schedule();
-    window.addEventListener("scroll", schedule, { passive: true });
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
     return () => {
-      window.removeEventListener("scroll", schedule);
-      cancelAnimationFrame(frame);
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
     };
   }, []);
 
-  const state = [scrolled ? "is-scrolled" : "", hidden ? "is-hidden" : ""];
+  const renderLinks = (variant: "desktop" | "mobile") =>
+    LINKS.map(({ key, label }) => {
+      const isCurrent = active === key;
+      return (
+        <a
+          key={key}
+          href={isCurrent ? `#${key}` : `/#${key}`}
+          aria-current={isCurrent ? "location" : undefined}
+          onClick={() => {
+            if (menu.current) menu.current.open = false;
+          }}
+          className={
+            variant === "desktop"
+              ? "relative flex min-h-16 items-center border-r border-void-700 px-5 font-mono text-micro uppercase tracking-[0.08em] text-alabaster-300 outline-offset-[-2px] transition-colors duration-140 last:border-r-0 hover-fine:bg-void-900 hover-fine:text-alabaster-100 aria-[current=location]:bg-ember-wash aria-[current=location]:text-ember-text active:bg-void-850"
+              : "flex min-h-12 items-center px-5 font-mono text-micro uppercase tracking-[0.08em] text-alabaster-300 outline-offset-[-2px] transition-colors duration-140 hover-fine:bg-void-850 hover-fine:text-alabaster-100 aria-[current=location]:bg-ember-wash aria-[current=location]:text-ember-text active:bg-void-800"
+          }
+        >
+          {label}
+          {variant === "desktop" && isCurrent ? (
+            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-ember" />
+          ) : null}
+        </a>
+      );
+    });
 
   return (
     <header
-      ref={headerRef}
-      className={["nav-dock fixed inset-x-0 top-0 z-40 border-b border-void-700 bg-void-950", ...state, className].filter(Boolean).join(" ")}
+      className={`nav-dock fixed inset-x-0 top-0 z-40 border-b border-t border-b-void-700 border-t-ember/40 bg-void-950 ${className}`}
     >
-      <div className="flex h-16 items-stretch">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-void-900 focus:p-4"
+      >
+        Pular para o conteúdo
+      </a>
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-4 font-mono text-body md:px-5 lg:px-8">
         <Link
           href="/"
-          aria-label="PROFANUS — início"
-          className="flex shrink-0 items-center gap-3 px-4 outline-offset-[-2px] transition-colors duration-140 ease-smooth hover-fine:bg-void-850 sm:px-8"
+          aria-label="Profanus — início"
+          className="inline-flex min-h-11 items-center gap-2 sm:gap-3"
         >
           <span
             aria-hidden="true"
-            className="grid size-7 place-items-center bg-ember font-display text-body font-bold leading-none text-on-ember after:content-['P']"
-          />
-          <Wordmark size={104} className="hidden min-[480px]:block" />
+            className="grid size-7 place-items-center border border-ember bg-ember font-display text-base font-bold text-on-ember outline-1 outline-offset-2 outline-void-600"
+          >
+            P
+          </span>
+          <Wordmark size={110} />
         </Link>
 
-        <nav aria-label="Principal" className="hidden items-stretch lg:flex">
-          {LINKS.map((link, i) => {
-            const isActive = link.key === active;
-            return (
-              <div key={link.key} className="flex items-stretch">
-                {i > 0 ? (
-                  <span aria-hidden="true" className="flex items-center px-1 font-mono text-micro text-void-600">
-                    +
-                  </span>
-                ) : null}
-                <Spark className="flex !w-auto">
-                <Link
-                  href={link.href}
-                  aria-current={isActive ? "location" : undefined}
-                  className={[
-                    "flex items-center border-b-2 px-4 font-mono text-micro font-medium uppercase outline-offset-[-2px] transition-colors duration-140 ease-smooth",
-                    isActive
-                      ? "border-ember bg-ember-wash text-ember-text"
-                      : "border-transparent text-alabaster-300 hover-fine:bg-void-850 hover-fine:text-alabaster-100",
-                  ].join(" ")}
-                >
-                  {link.label}
-                </Link>
-                </Spark>
-              </div>
-            );
-          })}
+        <nav
+          aria-label="Principal"
+          className="hidden lg:flex lg:items-stretch lg:border-x lg:border-void-700"
+        >
+          {renderLinks("desktop")}
         </nav>
 
-        <div className="ml-auto flex items-stretch">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <Link
             href="/login"
-            className={`${CELL} hidden font-mono text-micro font-medium uppercase text-alabaster-300 outline-offset-[-2px] transition-colors duration-140 ease-smooth hover-fine:bg-void-850 hover-fine:text-alabaster-100 sm:flex`}
+            className="pf-btn sm:pf-btn-outline inline-flex min-h-11 items-center justify-center gap-2.5 px-2 font-mono text-micro font-semibold uppercase tracking-[0.08em] text-alabaster-200 hover-fine:text-ember-text sm:border sm:border-void-600 sm:bg-void-900 sm:px-4 sm:hover-fine:border-ember sm:hover-fine:text-alabaster-100"
           >
             Entrar
-          </Link>
-          <Spark className="flex !w-auto">
-          <Link
-            href="/#pedido"
-            className="relative isolate group flex items-center gap-2 border-l border-ember bg-ember px-4 font-mono text-micro font-medium uppercase text-on-ember outline-offset-[-2px] transition-colors duration-140 ease-smooth hover-fine:bg-ember-hot active:bg-blood active:text-alabaster-100 sm:px-5"
-          >
-            <SpecularEdge />
-            <span className="relative z-[2] inline-flex items-center gap-2">
-              Pedir varredura
-              <span
-                aria-hidden="true"
-                className="inline-block transition-transform duration-140 ease-snap group-hover-fine:translate-x-[2px] group-hover-fine:-translate-y-[2px]"
-              >
-                ↗
-              </span>
+            <span aria-hidden="true" className="hidden sm:inline-grid">
+              <RelayIcon kind="enter" size={16} />
             </span>
           </Link>
-          </Spark>
-          <details className="group relative lg:hidden">
-            <summary
-              className={`${CELL} h-16 cursor-pointer list-none font-mono text-micro font-medium uppercase text-alabaster-100 outline-offset-[-2px] transition-colors duration-140 ease-smooth hover-fine:bg-void-850 [&::-webkit-details-marker]:hidden`}
-            >
-              Menu
-            </summary>
-            <div className="absolute right-0 top-16 w-56 border border-void-700 bg-void-900">
-              {LINKS.map((link) => (
-                <Link
-                  key={link.key}
-                  href={link.href}
-                  aria-current={link.key === active ? "location" : undefined}
-                  className="flex h-11 items-center border-b border-void-700 px-4 font-mono text-micro font-medium uppercase text-alabaster-300 transition-colors duration-140 ease-smooth hover-fine:bg-void-850 hover-fine:text-alabaster-100 aria-[current=location]:text-ember-text"
-                >
-                  {link.label}
-                </Link>
-              ))}
-              <Link
-                href="/login"
-                className="flex h-11 items-center px-4 font-mono text-micro font-medium uppercase text-alabaster-300 transition-colors duration-140 ease-smooth hover-fine:bg-void-850 hover-fine:text-alabaster-100"
+
+          <Link
+            href="/registro"
+            className="pf-btn pf-btn-primary cta-chamfer hidden min-h-11 items-center justify-center gap-2 bg-ember px-4 font-mono text-micro font-semibold uppercase tracking-[0.08em] text-on-ember active:bg-blood active:text-on-blood md:inline-flex"
+          >
+            Criar conta
+            <RelayIcon kind="right" size={14} />
+          </Link>
+
+          <details
+            ref={menu}
+            className="group lg:hidden"
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && event.currentTarget.open) {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector("summary")?.focus();
+              }
+            }}
+          >
+            <summary className="grid size-11 cursor-pointer list-none place-items-center border border-void-600 bg-void-900 text-alabaster-100 transition-[border-color,background-color,scale] duration-120 ease-out hover-fine:border-ember active:scale-[0.95] motion-reduce:active:scale-100 [&::-webkit-details-marker]:hidden">
+              <span className="sr-only">Menu</span>
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                stroke="currentColor"
+                strokeWidth="1.5"
               >
-                Entrar
-              </Link>
-            </div>
+                <path className="group-open:hidden" d="M1 4h18M1 10h18M1 16h18" />
+                <path className="hidden group-open:block" d="M3 3l14 14M3 17 17 3" />
+              </svg>
+            </summary>
+            <nav
+              aria-label="Principal"
+              className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] divide-y divide-void-700 overflow-auto border-y border-void-600 bg-void-900"
+            >
+              {renderLinks("mobile")}
+            </nav>
           </details>
         </div>
       </div>

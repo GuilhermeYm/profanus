@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Chakra_Petch, IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
-import { WarmLight } from "@/components/fx/warm-light";
+import { ThemeProvider, type Theme } from "@/components/ui/theme";
+import { OG_BASE, publicBaseUrl, twitterFrom } from "@/lib/site";
 import "./globals.css";
 
 /**
@@ -28,12 +29,12 @@ const plex = IBM_Plex_Sans({
   display: "swap",
 });
 
-const TITLE = "Profanus — verificação contínua de superfície, com prova";
+const TITLE = "Profanus — pentest operado, cada achado com prova";
 const DESCRIPTION =
   "PTaaS em fases E0–E5. Superfície de ataque verificada, cada achado com evidência, hash e um artefato .md pronto para IA.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://profanus.com.br"),
+  metadataBase: publicBaseUrl(),
   title: {
     default: TITLE,
     template: "%s · Profanus",
@@ -52,51 +53,32 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Profanus" }],
   creator: "Profanus",
-  alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    locale: "pt_BR",
-    url: "/",
-    siteName: "Profanus",
-    title: TITLE,
-    description: DESCRIPTION,
-    images: [
-      {
-        url: "/og.png?v=2",
-        width: 1200,
-        height: 630,
-        alt: "Profanus — verificação contínua de superfície, com prova",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: TITLE,
-    description: DESCRIPTION,
-    images: ["/og.png?v=2"],
-  },
+  // Sem canonical nem og:url aqui: herdados, apontariam toda página sem os seus para "/".
+  openGraph: { ...OG_BASE, title: TITLE, description: DESCRIPTION },
+  twitter: twitterFrom(TITLE, DESCRIPTION),
   robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  colorScheme: "light",
-  themeColor: "#f5f2ee",
+  colorScheme: "dark light",
+  themeColor: "#050506",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Forces dynamic rendering so Next.js attaches the per-request CSP nonce from middleware headers
   await headers();
+  const theme: Theme =
+    (await cookies()).get("pf-theme")?.value === "light" ? "light" : "dark";
   return (
     <html
       lang="pt-BR"
-      data-theme="dark"
-      className={`${chakra.variable} ${jetbrains.variable} ${plex.variable} scroll-smooth motion-reduce:scroll-auto`}
+      data-theme={theme}
+      className={`${theme === "light" ? "theme-light" : ""} ${chakra.variable} ${jetbrains.variable} ${plex.variable} scroll-smooth motion-reduce:scroll-auto`}
     >
       <body className="min-h-dvh bg-ink font-sans text-text antialiased">
-        {children}
-        <WarmLight />
+        <ThemeProvider initialTheme={theme}>{children}</ThemeProvider>
       </body>
     </html>
   );

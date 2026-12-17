@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Route } from "next";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Field } from "@/components/ui/field";
 import { AuthSubmit } from "./auth-submit";
@@ -21,6 +22,7 @@ export function LoginForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [failures, setFailures] = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
   const passwordRef = useRef<HTMLInputElement | null>(null);
 
   // O campo fica desativado durante o pedido; o foco só pode voltar depois.
@@ -33,12 +35,16 @@ export function LoginForm() {
     if (pending) return;
 
     const trimmedEmail = email.trim();
-    const nextEmailError = EMAIL_RE.test(trimmedEmail) ? null : "Indique um email válido.";
+    const nextEmailError = EMAIL_RE.test(trimmedEmail) ? null : "Informe um e-mail válido.";
     const nextPasswordError = password.length > 0 ? null : "Informe a senha.";
     setEmailError(nextEmailError);
     setPasswordError(nextPasswordError);
     setFormError(null);
-    if (nextEmailError || nextPasswordError) return;
+    if (nextEmailError || nextPasswordError) {
+      const field = nextEmailError ? "email" : "password";
+      event.currentTarget.querySelector<HTMLInputElement>(`[name="${field}"]`)?.focus();
+      return;
+    }
 
     setPending(true);
     try {
@@ -63,7 +69,8 @@ export function LoginForm() {
       {formError ? <FormAlert>{formError}</FormAlert> : null}
 
       <Field
-        label="Email"
+        label="E-mail"
+        className="max-sm:text-base"
         name="email"
         type="email"
         inputMode="email"
@@ -85,7 +92,8 @@ export function LoginForm() {
         ref={passwordRef}
         label="Senha"
         name="password"
-        type="password"
+        className="max-sm:text-base"
+        type={showPassword ? "text" : "password"}
         autoComplete="current-password"
         required
         disabled={pending}
@@ -98,8 +106,27 @@ export function LoginForm() {
         }}
       />
 
+      <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 font-text text-base">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            checked={showPassword}
+            disabled={pending}
+            onChange={(event) => setShowPassword(event.target.checked)}
+            className="size-4 accent-ember"
+          />
+          Mostrar senha
+        </label>
+        <Link
+          href={"/redefinir" as Route}
+          className="inline-flex min-h-11 items-center text-ember-text underline decoration-ember underline-offset-4 transition-colors duration-140 ease-smooth hover:text-alabaster-100"
+        >
+          Esqueci minha senha
+        </Link>
+      </div>
+
       <AuthSubmit pending={pending} className="mt-1">
-        {pending ? "A entrar" : "Entrar"}
+        {pending ? "Entrando…" : "Entrar"}
       </AuthSubmit>
     </form>
   );

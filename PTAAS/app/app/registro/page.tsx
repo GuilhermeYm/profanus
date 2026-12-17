@@ -7,7 +7,7 @@ import { RegisterForm } from "@/components/auth/register-form";
 import { currentTerms } from "@/lib/consent";
 
 export const metadata: Metadata = {
-  title: "Criar organização",
+  title: "Criar conta",
   description: "Crie a organização e a primeira conta no Profanus.",
   robots: { index: false, follow: false },
 };
@@ -27,10 +27,10 @@ export default async function RegisterPage() {
           id="register-title"
           className="mt-6 font-display text-h2 uppercase text-alabaster-100"
         >
-          Criar organização
+          Criar conta
         </h1>
         <p className="mt-2 text-body text-alabaster-300">
-          Uma conta por organização. Quem cria fica como proprietário da conta.
+          Você será o responsável pela organização. Vamos enviar um link por e-mail para ativar sua conta e criar sua senha.
         </p>
 
         <RegisterForm versions={{ terms: terms.version, privacy: privacy.version }} />

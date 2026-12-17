@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Frame } from "@/components/hud/frame";
+import { RelayIcon } from "@/components/ui/button-motion";
 
 export const metadata: Metadata = {
   title: "404",
@@ -26,9 +27,10 @@ export default function NotFound() {
           </p>
           <Link
             href="/"
-            className="inline-flex h-11 w-fit items-center border border-ember bg-ember px-5 font-mono text-micro font-medium uppercase text-on-ember transition-[background-color,color] duration-140 ease-smooth hover:bg-ember-hot active:translate-y-px active:bg-blood active:text-alabaster-100"
+            className="pf-btn pf-btn-primary cta-chamfer inline-flex h-11 w-fit items-center gap-2.5 border border-ember bg-ember px-5 font-mono text-micro font-semibold uppercase text-on-ember active:bg-blood active:text-on-blood"
           >
             Voltar ao início
+            <RelayIcon kind="right" size={15} />
           </Link>
         </div>
       </Frame>

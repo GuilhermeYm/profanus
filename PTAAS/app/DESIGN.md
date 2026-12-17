@@ -22,7 +22,7 @@ Densidade: landing `airy` (uma ideia por ecrã); console `dense` (dados primeiro
 
 ## Colors
 
-Dois temas: escuro (`void-*`, padrão do sistema) e claro “Luz quente” (papel/creme, opcional).
+Dois temas: escuro (`void-*`, padrão do sistema) e claro (cinza quente, opcional).
 Campo neutro quente, um acento saturado em <10% da superfície.
 Os valores abaixo espelham `app/globals.css`.
 
@@ -45,26 +45,26 @@ Os valores abaixo espelham `app/globals.css`.
 | `on-ember` | `#0a0909` | texto sobre ember |
 | `ember-wash` | ember 10% sobre `void-950` | seleção, tab ativa |
 
-| Tema claro “Luz quente” · token | hex |
+| Tema claro · token | hex |
 |---|---|
-| `void-950` | `#f5f2ee` |
-| `void-900` | `#fbfaf7` |
-| `void-850` | `#efebe6` |
-| `void-800` | `#e6e0da` |
-| `void-700` | `#dbd4cd` |
-| `void-600` | `#b8afa8` |
-| `line-ui` | `#857b76` |
+| `void-950` | `#d4cec5` |
+| `void-900` | `#ded8ce` |
+| `void-850` | `#d8d2c9` |
+| `void-800` | `#cbc4bb` |
+| `void-700` | `#b7aea3` |
+| `void-600` | `#9d9389` |
+| `line-ui` | `#6f665f` |
 | `alabaster-100` | `#1b1615` |
 | `alabaster-300` | `#4d4542` |
-| `alabaster-400` | `#675e5a` |
+| `alabaster-400` | `#4a423e` |
 | `ember` | `#bf241b` |
-| `ember-hot` | `#b3211a` |
+| `ember-hot` | `#a31812` |
 | `blood` | `#8c140f` |
-| `ember-text` | `#b11c13` |
+| `ember-text` | `#99140f` |
 | `on-ember` / `on-blood` | `#fbfaf7` |
-| `ember-wash` | ember 8% sobre `#fbfaf7` |
+| `ember-wash` | ember 8% sobre `#ded8ce` |
 
-O tema claro (opcional) é aplicado pelo marcador `.theme-light` no `<body>`, que remapeia
+O tema claro (opcional) é aplicado pelo marcador `.theme-light` no `<html>`, que remapeia
 os tokens semânticos na raiz. A família de papel (`.scope-paper` e impressão)
 usa os valores próprios abaixo:
 
@@ -80,9 +80,9 @@ usa os valores próprios abaixo:
 | `paper-danger` | `#b3140f` |
 | `paper-ok` | `#0f6a3f` |
 
-O seletor “Luz quente” (`components/fx/warm-light.tsx`) controla o filtro
-âmbar sobre o tema atual; não troca `.theme-light`. `--color-warm-light` é
-`#ffb54a`, com opacidade `0.16`.
+O seletor de tema (`components/ui/theme.tsx`) alterna `.theme-light` no
+`<html>` e persiste a escolha no cookie `pf-theme`; o layout lê o cookie no
+servidor, sem flash de tema. O padrão é o escuro.
 
 Severidade/estado: crit #FF4D4D · high #FF8A4C · med #F5B83D · low #5CDBD3 ·
 ok #3DDC84 · running #F59E0B. A forma do badge também codifica a severidade
@@ -130,8 +130,7 @@ de achado quebram em até 2 linhas (`line-clamp-2`), não truncam.
 
 - Raio 0 em tudo. O canto é chanfrado (`chamfer`, canto superior direito, 12px;
   8px no botão lg).
-- Exceção: os dois cards de demonstração do hero (`HeroTerminal`, `ConsoleFrame`)
-  usam `GlassSurface` (components/vendor/glass-surface.tsx, React Bits) com raios
+- Exceção (hoje sem uso na landing: o card do hero saiu): `GlassSurface` (components/vendor/glass-surface.tsx, React Bits) com raios
   concêntricos — `rounded-card` 12 → `rounded-inset` 8 → `rounded-chip` 6,
   marcadores `rounded-dot`. Vidro: `backdrop-filter` com refração SVG no Chromium
   (blur 14 + saturate 1.4; fosco puro em Safari/Firefox), tinta void-900 48%,
@@ -214,7 +213,7 @@ toggle (trilho quadrado 36×20, polegar 14), tabs indexadas
 status-mark.
 
 Navegação: barra do site em células (64px, divisórias void-700, "+" entre links,
-SIS_HORA ≥1280, "Pedir varredura ↗"); barra do console com abas indexadas;
+SIS_HORA ≥1280); barra do console com abas indexadas;
 barra de estado do console em baixo (28px). Page-header: índice pendurado + h2 +
 descrição + meta + ações. Footer: colunas micro + hazard band com
 "> POSSE PRIMEIRO_".
@@ -223,8 +222,8 @@ descrição + meta + ações. Footer: colunas micro + hazard band com
 
 | rota | trabalho | CTA |
 |---|---|---|
-| / | provar o método com um achado real | Pedir varredura |
-| /precos | planos + tabela comparativa | Falar com vendas / Pedir varredura |
+| / | explicar o método em 3 passos e levar ao pedido | Quero meu pentest |
+| /precos | planos + tabela comparativa | Falar com vendas / Quero o plano |
 | /docs | manual indexado (rail + prosa) | copiar comando |
 | /login · /registro | entrar · criar organização | Entrar · Criar conta |
 | /dashboard | estado da superfície + o que pede atenção | Novo alvo |
@@ -234,12 +233,10 @@ descrição + meta + ações. Footer: colunas micro + hazard band com
 | /creditos | saldo + livro de créditos | Comprar créditos |
 | 404 pública · 404 console | — | Voltar ao início · Voltar ao painel |
 
-Landing, por ordem: /01 Superfície (hero + ConsoleFrame) · /02 Quem acreditou
-primeiro (grelha estática de logos) · /03 Um achado real (frame-accent tipo
-documento, cabeçalho "· SHA-256") · /04 Como funciona (faixa de 3 células +
-ProofStack3D) · /05 Cobertura (testamos "+" / fica de fora "×") · statement ·
-/06 Planos (3 frames, o do meio accent "RECOMENDADO") · /07 Perguntas ·
-/08 Pedido (banda de 3 células com leituras reais) · footer.
+Landing, por ordem: /01 Superfície (manchete, subtítulo, um CTA, preço; à
+direita #como-funciona com 3 passos: pedido, posse, prova) · /02 Quem acreditou
+primeiro (carrossel de logos) · /03 Planos (#planos) · /04 Perguntas
+(#perguntas) · /05 Pedido (#pedido) · footer.
 
 ## 10 · Copy (pt-BR)
 

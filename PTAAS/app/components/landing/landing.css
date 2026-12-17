@@ -6,13 +6,65 @@
  */
 
 .landing-section {
-  padding-block: 6rem;
-  scroll-margin-top: 4rem;
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
 }
 
-@media (min-width: 64rem) {
-  .landing-section {
-    padding-block: 8rem;
+.crimson-rule {
+  height: 1px;
+  background: linear-gradient(90deg, var(--color-ember) 0 56px, var(--color-void-700) 56px 100%);
+}
+
+.hero-stage {
+  background-image:
+    radial-gradient(60% 75% at 74% 48%, rgb(255 42 54 / 0.09), transparent 72%),
+    linear-gradient(to right, rgb(255 42 54 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 42 54 / 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 64px 64px, 64px 64px;
+}
+
+.cta-chamfer {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+
+.hero-layout {
+  container-type: inline-size;
+  display: grid;
+  align-items: center;
+  padding-block: 3rem 0.75rem;
+}
+
+#hero-title {
+  font-size: min(10cqw, 4.5rem);
+}
+
+.hero-globe {
+  width: min(104%, 28rem);
+  aspect-ratio: 1360 / 1088;
+  max-width: none;
+  justify-self: center;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.hero-globe:active {
+  cursor: grabbing;
+}
+
+@media (min-width: 48rem) {
+  .hero-layout {
+    grid-template-columns: 56% 44%;
+    padding-block: clamp(3rem, 6vw, 6rem);
+  }
+
+  #hero-title {
+    font-size: 5.56cqw;
+  }
+
+  .hero-globe {
+    position: absolute;
+    width: 54%;
+    right: -4%;
+    mask-image: linear-gradient(to right, transparent 6%, black 18%);
   }
 }
 
@@ -171,80 +223,6 @@ details[open] .faq-plus {
 }
 
 /* ------------------------------------------------------------------ */
-/* Boot — cortina com contador mono (000→100) que sobe em corte seco.  */
-/* Coreografia toda em CSS (roda até sem JS): cortina sobe em dur-4    */
-/* após --boot-count e o herói entra por baixo, já em movimento.       */
-/* O JS só marca os dígitos (rAF com o tempo da página).               */
-/* aria-hidden: decorativa; reduced-motion: nem entra em cena.         */
-/* ------------------------------------------------------------------ */
-:root {
-  --boot-count: calc(var(--motion-dur-5) * 1.5); /* 900ms */
-}
-.boot-curtain {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  overflow: clip;
-  background: var(--color-void-950);
-  animation:
-    boot-lift var(--motion-dur-4) var(--ease-smooth) var(--boot-count) both,
-    boot-hide 0s linear calc(var(--boot-count) + var(--motion-dur-4) + 40ms) forwards;
-}
-@keyframes boot-lift {
-  from {
-    transform: none;
-  }
-  to {
-    transform: translateY(-100%);
-  }
-}
-@keyframes boot-hide {
-  to {
-    visibility: hidden;
-  }
-}
-.boot-count {
-  font-size: clamp(72px, 14vw, 180px);
-  line-height: 0.9;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-.boot-bar {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--color-ember);
-  transform: scaleX(0);
-  transform-origin: left;
-}
-
-/* ------------------------------------------------------------------ */
-/* Herói — entrada em CSS ancorada no boot: a cortina sobe e as linhas */
-/* sobem por trás de máscara (translateY → corte seco), 90ms por linha.*/
-/* Bloco: sobe 8px + opacidade 240ms smooth, atraso por --d.           */
-/* Fill backwards, não both: um efeito de opacity retido faz do bloco um  */
-/* backdrop root e o GlassSurface deixa de desfocar as lâminas.         */
-/* Sem máscara recortada horizontal: a linha agora sobe de baixo.      */
-/* ------------------------------------------------------------------ */
-.hero-enter {
-  animation: hero-rise var(--motion-dur-3) var(--ease-smooth) backwards;
-  animation-delay: calc(var(--boot-count) + 80ms + var(--d, 0ms));
-}
-@keyframes hero-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 /* Campo do herói: as bordas dissolvem-se na página; o SVG sai quando a cena desenha. */
 .hero-field {
   mask-image: radial-gradient(ellipse 70% 72% at 58% 46%, rgb(0 0 0 / 1) 35%, rgb(0 0 0 / 0) 100%);
@@ -265,26 +243,6 @@ details[open] .faq-plus {
 }
 .hero-field-static[data-hidden="true"] {
   opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* Cortina de boot não entra em cena: conteúdo direto. */
-  .boot-curtain {
-    display: none;
-  }
-  .hero-enter {
-    animation-name: hero-fade;
-    animation-duration: 120ms;
-    animation-delay: 0ms;
-  }
-  @keyframes hero-fade {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
 }
 
 /* Luz de ponteiro: disco ember a 11% sob o conteúdo do cartão. A caixa é 2× o */

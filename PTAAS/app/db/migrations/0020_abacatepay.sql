@@ -1,4 +1,4 @@
--- 0010 — gateway AbacatePay (Pix transparente): pacotes alinhados a /precos e
+-- 0020 — gateway AbacatePay (Pix transparente): pacotes alinhados a /precos e
 -- funções SECURITY DEFINER para confirmação, falha e estorno idempotentes de pagamentos.
 --
 -- Assim como admin_overview() (0007), credit_confirm_payment(),

@@ -2,3 +2,6 @@
 # identidade do deploy (gravada por deploy/build-info.sh, nao versionada)
 BUILD_SHA
 BUILD_AT
+.next/
+node_modules/
+tsconfig.tsbuildinfo
