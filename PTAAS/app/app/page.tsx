@@ -12,24 +12,23 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { OG_BASE, twitterFrom } from "@/lib/site";
 import { faqPage, organizationGraph } from "@/lib/structured-data";
 
-const HOME_TITLE = "Profanus — pentest operado, cada achado com prova";
-const HOME_OG_DESCRIPTION =
-  "Pentest operado, com prova: aponte o domínio, prove a posse e receba cada falha com pedido, resposta e hash.";
+const HOME_TITLE = "Pentest para Sites e APIs com Prova de Cada Falha · Profanus";
+const HOME_DESCRIPTION =
+  "Teste de intrusão (pentest) e análise de vulnerabilidades para sites e APIs no Brasil. Relatório de pentest com evidência e hash. A partir de R$ 99/mês.";
 
 export const metadata: Metadata = {
   title: {
     absolute: HOME_TITLE,
   },
-  description:
-    "Você aponta o domínio e prova a posse por DNS. Um operador roda a varredura e entrega cada falha com pedido, resposta e hash, num relatório assinado. A partir de R$ 99/mês.",
+  description: HOME_DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: {
     ...OG_BASE,
     title: HOME_TITLE,
-    description: HOME_OG_DESCRIPTION,
+    description: HOME_DESCRIPTION,
     url: "/",
   },
-  twitter: twitterFrom(HOME_TITLE, HOME_OG_DESCRIPTION),
+  twitter: twitterFrom(HOME_TITLE, HOME_DESCRIPTION),
 };
 
 export default function Home() {

@@ -30,9 +30,9 @@ const plex = IBM_Plex_Sans({
   display: "swap",
 });
 
-const TITLE = "Profanus — pentest operado, cada achado com prova";
+const TITLE = "Pentest para Sites e APIs com Prova de Cada Falha · Profanus";
 const DESCRIPTION =
-  "PTaaS em fases E0–E5. Superfície de ataque verificada, cada achado com evidência, hash e um artefato .md pronto para IA.";
+  "Teste de intrusão (pentest) e análise de vulnerabilidades para sites e APIs no Brasil. Relatório de pentest com evidência e hash. A partir de R$ 99/mês.";
 
 export const metadata: Metadata = {
   metadataBase: publicBaseUrl(),
@@ -43,15 +43,6 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   applicationName: "Profanus",
   category: "technology",
-  keywords: [
-    "PTaaS",
-    "segurança ofensiva",
-    "superfície de ataque",
-    "verificação contínua",
-    "achados",
-    "evidência",
-    "pentest",
-  ],
   authors: [{ name: "Profanus" }],
   creator: "Profanus",
   // Sem canonical nem og:url aqui: herdados, apontariam toda página sem os seus para "/".

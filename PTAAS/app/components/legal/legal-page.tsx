@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { currentTerms, hasCurrentConsent, legalDocument, type LegalKind } from "@/lib/consent";
 import { ConsentAcceptForm } from "./consent-accept-form";
 import { LegalMarkdown } from "./legal-markdown";
+import { OG_BASE, twitterFrom } from "@/lib/site";
 
 const LEGAL_PATH: Record<LegalKind, string> = {
   terms: "/termos",
@@ -24,10 +25,21 @@ export const LEGAL_TITLE: Record<LegalKind, string> = {
 /** O <title> carrega a versão servida: quem imprime a página leva a versão junto. */
 export async function legalMetadata(kind: LegalKind): Promise<Metadata> {
   const current = await currentTerms(kind);
+  const title = `${LEGAL_TITLE[kind]} · versão ${current.version}`;
+  const ogTitle = `${title} · Profanus`;
+  const description = LEGAL_DESCRIPTION[kind];
+  const path = LEGAL_PATH[kind];
   return {
-    title: `${LEGAL_TITLE[kind]} · versão ${current.version}`,
-    description: LEGAL_DESCRIPTION[kind],
-    alternates: { canonical: LEGAL_PATH[kind] },
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      ...OG_BASE,
+      title: ogTitle,
+      description,
+      url: path,
+    },
+    twitter: twitterFrom(ogTitle, description),
     robots: { index: true, follow: true },
   };
 }

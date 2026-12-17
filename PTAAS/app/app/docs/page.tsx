@@ -6,24 +6,24 @@ import { Icon } from "@/components/ui/icon";
 import { SiteShell } from "@/app/precos/_components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { OG_BASE, twitterFrom } from "@/lib/site";
-import { faqPage } from "@/lib/structured-data";
+import { breadcrumbList, faqPage } from "@/lib/structured-data";
 
-const OG_TITLE = "Documentação · Profanus";
-const OG_DESCRIPTION =
-  "Do cadastro à primeira prova: conta, alvo, posse e varredura, com os comandos reais da API.";
+const PAGE_TITLE = "Documentação da API de Pentest e Quickstart";
+const OG_TITLE = `${PAGE_TITLE} · Profanus`;
+const DESCRIPTION =
+  "Quickstart da API de pentest da Profanus em quatro passos: criar conta, cadastrar alvo, provar posse por DNS e pedir varredura com curl.";
 
 export const metadata: Metadata = {
-  title: "Documentação",
-  description:
-    "Quickstart do Profanus em quatro passos: criar conta, cadastrar alvo, provar posse e pedir varredura. Comandos curl, limites de taxa e perguntas frequentes.",
+  title: PAGE_TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: "/docs" },
   openGraph: {
     ...OG_BASE,
     title: OG_TITLE,
-    description: OG_DESCRIPTION,
+    description: DESCRIPTION,
     url: "/docs",
   },
-  twitter: twitterFrom(OG_TITLE, OG_DESCRIPTION),
+  twitter: twitterFrom(OG_TITLE, DESCRIPTION),
 };
 
 const LIMITS = [
@@ -139,6 +139,12 @@ export default function DocsPage() {
   return (
     <SiteShell current="docs">
       <JsonLd data={faqPage(FAQ.map((item) => ({ question: item.q, answer: item.a })))} />
+      <JsonLd
+        data={breadcrumbList([
+          { name: "Início", path: "/" },
+          { name: "Documentação", path: "/docs" },
+        ])}
+      />
       <section aria-labelledby="docs-title" className="border-b border-void-700">
         <div className="mx-auto max-w-[1280px] px-4 pb-13 pt-24 md:px-6 lg:px-8 lg:pt-32">
           <h1
