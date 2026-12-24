@@ -1,0 +1,450 @@
+/* Topo: o texto sobre a parede de portas. A seção é transparente, e o véu garante a leitura. */
+:where(.historia) {
+  /* O véu: uma coluna escura à esquerda, e dali para a direita a parede fica limpa. O domínio usa a mesma
+     coluna, para a passagem de uma cena para a outra não ter corte. --letra é o tamanho do título, --fatos é
+     a largura da linha dos três fatos, e --fim é onde acaba o mais comprido dos dois (o título mede 10 vezes
+     a letra). */
+  .topo,
+  .dominio {
+    --letra: clamp(38px, 5vw, 76px);
+    --fatos: 717px;
+    --fim: calc(max(var(--margem), 50% - var(--largura) / 2) + max(var(--fatos), 10 * var(--letra)));
+    --coluna: linear-gradient(90deg, rgb(5 5 6 / 0.94) calc(100% - 263px), rgb(5 5 6 / 0.45) calc(100% - 143px), rgb(5 5 6 / 0)) 0 0 / calc(var(--fim) + 253px) 100% no-repeat;
+  }
+  .topo {
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
+    overflow: hidden;
+    overflow: clip;
+  }
+  .topo::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--coluna);
+    pointer-events: none;
+  }
+  .topo-coluna {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-block: calc(var(--menu) + 24px) 24px;
+  }
+
+  .topo-selo {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 30px;
+    padding: 5px 12px;
+    background: var(--fundo-secao);
+    border: 1px solid var(--borda);
+    color: var(--texto);
+    font: 500 0.75rem/1.35 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .topo-selo::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    background: var(--vermelho);
+  }
+
+  .topo-titulo {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 19px;
+    color: var(--texto-forte);
+    font: 700 var(--letra)/1.01 var(--titulo);
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+  /* Cada frase cabe em uma linha. Com a letra aumentada no aparelho, quebra em vez de sair da tela. */
+  .topo-linha {
+    display: block;
+  }
+  .topo-linha-vermelha {
+    color: var(--vermelho);
+  }
+
+  .topo-texto {
+    max-width: 412px;
+    margin-top: 21.5px;
+    color: var(--texto);
+    font-size: 1.125rem;
+    line-height: 1.65;
+  }
+
+  .topo-botoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 31px;
+  }
+
+  .topo-fatos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    max-width: var(--fatos);
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--linha);
+  }
+  .topo-fato + .topo-fato {
+    padding-left: 16px;
+    border-left: 1px solid var(--linha);
+  }
+  .topo-rotulo {
+    color: var(--texto-discreto);
+    font: 500 0.75rem/1rem var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .topo-valor {
+    margin-top: 6px;
+    color: var(--texto-forte);
+    font: 700 0.8125rem/1.0625rem var(--mono);
+  }
+  .topo-nota {
+    color: var(--texto-apoio);
+    font-size: 0.75rem;
+    line-height: 1.0625rem;
+  }
+
+  /* Computador estreito e tablet deitado: os três fatos se juntam, para sobrar parede. */
+  @media (max-width: 1200px) and (orientation: landscape) {
+    .topo,
+    .dominio {
+      --fatos: 580px;
+    }
+    .topo-fatos {
+      grid-template-columns: repeat(3, auto);
+      justify-content: space-between;
+    }
+  }
+
+  /* Tela em pé: texto em cima, parede limpa embaixo. É o mesmo corte que a câmera do 3D faz.
+     O véu fica preso ao texto e se desfaz logo abaixo dele, qualquer que seja o tamanho da letra. */
+  @media (orientation: portrait) {
+    .topo {
+      --letra: min(calc((100vw - 2 * var(--margem)) / 10.1), 84px);
+      --alto: clamp(18px, 3.4vh, 72px);
+      --abaixo: 230px;
+    }
+    .topo::before {
+      content: none;
+    }
+    .topo-coluna {
+      justify-content: flex-start;
+      padding-top: calc(var(--menu) + var(--alto));
+    }
+    .topo-fala {
+      position: relative;
+    }
+    .topo-fala::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: -200px calc(-1 * var(--margem)) calc(-1 * var(--abaixo));
+      background: linear-gradient(rgb(5 5 6 / 0.94), rgb(5 5 6 / 0.94) calc(100% - 114px), rgb(5 5 6 / 0.5) calc(100% - 58px), rgb(5 5 6 / 0));
+      pointer-events: none;
+    }
+  }
+  /* Celular: a primeira tela fica com o título, o texto e os botões. Os três fatos vêm logo abaixo dela. */
+  @media (max-width: 680px) and (orientation: portrait) {
+    .topo {
+      --abaixo: 118px;
+    }
+    .topo-coluna {
+      display: grid;
+      grid-template-rows: minmax(calc(100vh - var(--menu) - var(--alto)), auto) auto;
+      grid-template-rows: minmax(calc(100svh - var(--menu) - var(--alto)), auto) auto;
+      padding-bottom: 0;
+    }
+    .topo-fala {
+      align-self: start;
+    }
+    .topo-titulo {
+      margin-top: 14px;
+    }
+    .topo-texto {
+      max-width: none;
+      margin-top: 14px;
+      font-size: 1rem;
+      line-height: 1.55;
+    }
+    .topo-botoes {
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .topo-botoes .pf-btn {
+      flex: 1 1 auto;
+      height: 50px;
+      padding-inline: 14px;
+      gap: 12px;
+    }
+
+    .topo-fatos {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      margin: 0;
+      padding: 0 0 8px;
+      border: 0;
+    }
+    .topo-fato {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      column-gap: 12px;
+      padding-block: 14px;
+      border-top: 1px solid var(--linha);
+    }
+    .topo-fato + .topo-fato {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .topo-rotulo {
+      grid-row: span 2;
+      line-height: 1.25rem;
+    }
+    .topo-valor {
+      margin: 0;
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
+    .topo-nota {
+      grid-column: 2;
+      font-size: 0.9375rem;
+      line-height: 1.375rem;
+    }
+  }
+  @media (max-width: 345px) {
+    .topo-selo {
+      padding-inline: 9px;
+      letter-spacing: 0.02em;
+    }
+  }
+  /* Tela baixa, como a do celular deitado: tudo mais junto, para os botões caberem na primeira tela. */
+  @media (max-height: 540px) and (orientation: landscape) {
+    .topo {
+      --letra: min(clamp(30px, 8.6vh, 42px), calc((100vw - 2 * var(--margem)) / 10.1));
+      --fim: calc(var(--margem) + 480px);
+    }
+    .topo-coluna {
+      padding-top: calc(var(--menu) + 8px);
+    }
+    .topo-titulo {
+      margin-top: 10px;
+    }
+    .topo-texto {
+      margin-top: 10px;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+    .topo-botoes {
+      margin-top: 14px;
+    }
+    .topo-botoes .pf-btn {
+      height: 48px;
+    }
+  }
+  /* Onde os fatos ficam abaixo da primeira tela, ou encostados no pé dela, eles levam o próprio véu, de lado
+     a lado, até o fim da seção (o .topo corta o resto). */
+  @media (max-width: 680px) and (orientation: portrait), (max-height: 540px) and (orientation: landscape) {
+    .topo-fatos {
+      position: relative;
+    }
+    .topo-fatos::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: -90px -50vw -100vh;
+      background: linear-gradient(rgb(5 5 6 / 0), rgb(5 5 6 / 0.94) 90px);
+      pointer-events: none;
+    }
+  }
+
+  /* ---------- A chegada ----------
+     Uma fresta de luz corre da esquerda para a direita. Atrás dela aparecem o selo e o título, e a parede sai
+     do escuro. A fresta, o recorte do texto e a borda do escuro andam a mesma distância na mesma curva: por
+     isso ficam sempre juntos. Tudo em CSS, sem esperar o script: o título entra na primeira pintura. Fora da
+     animação, as três peças de luz não existem. */
+  .topo::after,
+  .topo-titulo::before,
+  .topo-titulo::after {
+    content: "";
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .topo::after {
+    inset: 0 0 0 calc(max(var(--margem), 50% - var(--largura) / 2) - 6vw);
+    z-index: -1;
+    background: linear-gradient(90deg, rgb(5 5 6 / 0), rgb(5 5 6 / 0.7) 5vw, var(--fundo) 10vw);
+  }
+  .topo-titulo::before {
+    inset: -0.7em auto -0.7em -1px;
+    width: 2px;
+    background: linear-gradient(rgb(245 242 242 / 0), var(--texto-forte) 34% 66%, rgb(245 242 242 / 0));
+  }
+  .topo-titulo::after {
+    inset: -0.5em auto -0.5em -30vw;
+    width: 30vw;
+    background: radial-gradient(100% 50% at 100% 50%, rgb(245 242 242 / 0.24), rgb(245 242 242 / 0));
+    transform-origin: 100% 50%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .historia-raiz .topo {
+      --anda: 104vw;
+      --fresta: 880ms cubic-bezier(0.3, 0.2, 0.6, 1) backwards;
+    }
+    .historia-raiz .topo::after {
+      animation: topo-escuro var(--fresta);
+    }
+    .historia-raiz .topo-titulo::before {
+      animation: topo-fresta var(--fresta);
+    }
+    .historia-raiz .topo-titulo::after {
+      animation: topo-clarao var(--fresta);
+    }
+    .historia-raiz .topo-selo,
+    .historia-raiz .topo-linha {
+      animation: topo-revela var(--fresta);
+    }
+    /* O parágrafo já nasce na penumbra, e não invisível: no celular ele é o maior texto da primeira pintura. */
+    .historia-raiz .topo-texto {
+      --chega: topo-chega 420ms var(--sai) 280ms backwards;
+      --nasce: 0.2;
+      --x: -14px;
+      animation: var(--chega);
+    }
+    /* Quem chega é a linha dos botões. O botão já tem transição e transform próprios. */
+    .historia-raiz .topo-botoes {
+      --chega: topo-chega 420ms var(--sai) 390ms backwards;
+      --x: -8px;
+      animation: var(--chega);
+    }
+    .historia-raiz .topo-fatos {
+      --x: 0px;
+      animation: topo-chega 420ms var(--sai) 470ms backwards;
+    }
+    @media (orientation: portrait) {
+      .historia-raiz .topo {
+        --anda: 140vw;
+      }
+    }
+    /* Abaixo da primeira tela, ninguém veria a chegada dos fatos. */
+    @media (max-width: 680px) and (orientation: portrait), (max-height: 540px) and (orientation: landscape) {
+      .historia-raiz .topo-fatos {
+        animation: none;
+      }
+    }
+
+    /* ---------- A saída ----------
+       Ao rolar, cada linha perde força quando chega perto do menu. Quem ainda está no meio da tela continua
+       inteiro. */
+    @supports (animation-timeline: view()) {
+      .historia-raiz .topo {
+        --antes: min(52px, 5vh);
+      }
+      .historia-raiz .topo-selo {
+        animation: topo-sai linear both, topo-revela var(--fresta);
+      }
+      .historia-raiz .topo-titulo,
+      .historia-raiz .topo-fato {
+        animation: topo-sai linear both;
+      }
+      .historia-raiz .topo-texto,
+      .historia-raiz .topo-botoes {
+        animation: topo-sai linear both, var(--chega);
+      }
+      .historia-raiz :is(.topo-selo, .topo-titulo, .topo-texto, .topo-botoes, .topo-fato) {
+        animation-timeline: view(block var(--menu) 0px), auto;
+        animation-range: exit calc(-1 * var(--antes)) exit 90%, normal;
+      }
+      @media (orientation: portrait) {
+        .historia-raiz .topo {
+          --antes: 14px;
+        }
+      }
+      @media (max-height: 540px) and (orientation: landscape) {
+        .historia-raiz .topo {
+          --antes: 10px;
+        }
+      }
+    }
+  }
+}
+
+@keyframes topo-escuro {
+  from {
+    visibility: visible;
+    transform: translateX(0);
+  }
+  to {
+    visibility: visible;
+    transform: translateX(var(--anda));
+  }
+}
+@keyframes topo-fresta {
+  0% {
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(0);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    visibility: visible;
+    opacity: 0;
+    transform: translateX(var(--anda));
+  }
+}
+/* A escala nunca começa em zero: assim a placa de vídeo prepara a luz na primeira pintura, e a fresta não
+   engasga no caminho. */
+@keyframes topo-clarao {
+  0% {
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(0) scaleX(0.02);
+  }
+  45% {
+    opacity: 1;
+  }
+  85%,
+  100% {
+    opacity: 0;
+  }
+  100% {
+    visibility: visible;
+    transform: translateX(var(--anda)) scaleX(1);
+  }
+}
+@keyframes topo-revela {
+  from {
+    clip-path: inset(-0.2em 100% -0.2em -0.2em);
+  }
+  to {
+    clip-path: inset(-0.2em calc(100% - var(--anda)) -0.2em -0.2em);
+  }
+}
+@keyframes topo-chega {
+  from {
+    opacity: var(--nasce, 0);
+    transform: translateX(var(--x));
+  }
+}
+@keyframes topo-sai {
+  to {
+    opacity: 0.2;
+  }
+}

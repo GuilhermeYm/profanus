@@ -1,0 +1,11 @@
+/* Estilos da história, na ordem em que valem. Cada seção tem o seu arquivo. */
+@import "./base.css";
+@import "./topo.css";
+@import "./dominio.css";
+@import "./portas.css";
+@import "./relatorio.css";
+@import "./passos.css";
+@import "./clientes.css";
+@import "./planos.css";
+@import "./perguntas.css";
+@import "./chamada.css";

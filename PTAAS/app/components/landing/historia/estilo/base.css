@@ -1,0 +1,271 @@
+/* Enquanto a letra definitiva não chega, o navegador mostra uma reserva. A que o Next cria tem a largura média
+   de um texto em minúsculas, e os títulos em maiúsculas saíam mais largos: quebravam em outra linha, e a primeira
+   tela pulava na troca. Estas têm a largura certa. Os nomes são os que o next/font dá; se um dia mudarem, elas
+   só deixam de valer. */
+@font-face {
+  font-family: "Chakra Petch Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 700;
+  size-adjust: 92.75%;
+  ascent-override: 106.95%;
+  descent-override: 33.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Courier New"), local("CourierNewPSMT");
+  font-weight: 400;
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Courier New Bold"), local("CourierNewPS-BoldMT");
+  font-weight: 700;
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+/* A história é sempre escura: os textos passam por cima da parede de portas.
+   Quem usa o painel no tema claro vê os tokens escuros só enquanto está nesta página. */
+:root.theme-light:has(.historia-pagina) {
+  color-scheme: dark;
+
+  --color-void-950: #050506;
+  --color-void-900: #0b0a0c;
+  --color-void-850: #120d10;
+  --color-void-800: #1b1115;
+  --color-void-700: #2a171c;
+  --color-void-600: #4a222a;
+  --color-line-ui: #7c5e63;
+
+  --color-alabaster-100: #f5f2f2;
+  --color-alabaster-300: #b8aeb0;
+  --color-alabaster-400: #998c8f;
+
+  --color-ember: #ff2a36;
+  --color-ember-hot: #ff4d57;
+  --color-blood: #b80d18;
+  --color-ember-text: #ff4d57;
+  --color-on-ember: #050506;
+  --color-on-blood: #f5f2f2;
+  --color-ember-wash: color-mix(in srgb, #ff2a36 12%, #050506);
+
+  --color-ink: #050506;
+  --color-text: #f5f2f2;
+  --color-state-verified: #3ddc84;
+}
+
+/* Âncoras do menu chegam na hora: a rolagem suave atravessaria a cena presa inteira. */
+html:has(.historia-pagina) {
+  scroll-behavior: auto;
+}
+
+/* Linha de leitura no alto da página, sem JavaScript. */
+.historia-progresso {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 2px;
+  background: var(--color-ember);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Sem o atalho "animation": há minificador que junta scroll() a ele, e o navegador descarta a regra. */
+    .historia-progresso {
+      animation-name: historia-progride;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes historia-progride {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.historia {
+  --fundo: var(--color-void-950);
+  --fundo-secao: var(--color-void-900);
+  --fundo-destaque: var(--color-void-850);
+  --linha: var(--color-void-700);
+  --borda: var(--color-void-600);
+  --texto-forte: var(--color-alabaster-100);
+  --texto: var(--color-alabaster-200);
+  --texto-apoio: var(--color-alabaster-300);
+  --texto-discreto: var(--color-alabaster-400);
+  --vermelho: var(--color-ember);
+  --vermelho-claro: var(--color-ember-hot);
+  --verde: var(--color-state-verified);
+
+  --titulo: var(--font-chakra), "Arial Narrow", Arial, sans-serif;
+  --corpo: var(--font-plex), Arial, sans-serif;
+  --mono: var(--font-jetbrains), Consolas, monospace;
+
+  --largura: 1280px;
+  --margem: clamp(20px, 5vw, 80px);
+  --respiro: clamp(56px, 5.2vw, 72px);
+  --menu: 66px; /* altura do NavDock, com as duas linhas */
+
+  --sai: var(--ease-out); /* entrar e sair */
+  --vai: cubic-bezier(0.77, 0, 0.175, 1); /* mover na tela */
+
+  color: var(--texto);
+  font: 400 1.0625rem/1.6 var(--corpo);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tudo daqui para baixo vale só dentro da história. O :where() não pesa na conta de qual regra ganha. */
+:where(.historia) {
+  a,
+  button,
+  summary {
+    touch-action: manipulation;
+  }
+  button {
+    cursor: pointer;
+  }
+  main:focus {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--texto-forte);
+    outline-offset: 3px;
+  }
+  /* por dentro: o canto cortado esconderia a linha de fora */
+  .pf-btn-primary:focus-visible {
+    outline-color: var(--fundo);
+    outline-offset: -6px;
+  }
+
+  .envolve {
+    width: min(var(--largura), 100% - 2 * var(--margem));
+    margin-inline: auto;
+  }
+
+  /* Seção comum: fundo opaco, passa por cima da parede. Topo, domínio, portas e chamada não usam .secao e deixam a parede aparecer. */
+  .secao {
+    position: relative;
+    z-index: 1;
+    padding-block: var(--respiro);
+    background: var(--fundo);
+    border-top: 1px solid var(--linha);
+  }
+  .secao-alterna {
+    background: var(--fundo-secao);
+  }
+
+  .titulo-secao {
+    position: relative;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--linha);
+    color: var(--texto-forte);
+    font: 700 clamp(1.625rem, 2.4vw, 2rem)/1.1 var(--titulo);
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .titulo-secao::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 56px;
+    height: 2px;
+    background: var(--vermelho);
+  }
+
+  /* As falas da história: a frase simples e, embaixo, a linha técnica */
+  .fala {
+    color: var(--texto-forte);
+    font: 700 clamp(1.75rem, 5.4vh, 2.875rem)/1.04 var(--titulo);
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .tecnica {
+    color: var(--texto-apoio);
+    font: 500 0.9375rem/1.6 var(--mono);
+  }
+  .tecnica b {
+    color: var(--vermelho-claro);
+    font-weight: 700;
+  }
+  @media (max-width: 700px) {
+    .tecnica {
+      font-size: 0.8125rem;
+    }
+  }
+
+  /* O cenário fica parado atrás da página. A altura usa lvh para não mudar quando a barra do navegador do celular some. */
+  .cenario {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 0;
+    height: 100vh;
+    height: 100lvh;
+    overflow: hidden;
+    background: var(--fundo);
+    pointer-events: none;
+  }
+  /* A imagem é mais larga que a tela e fica centrada, na mesma escala do 3D: na troca, nada muda de lugar */
+  .cenario img {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: auto;
+    min-width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    transform: translateX(-50%);
+  }
+  .cenario canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 700ms linear;
+  }
+  .cenario.pronto canvas {
+    opacity: 1;
+  }
+
+  /* A luz acende uma vez, na chegada. Como a do topo, não espera o script. */
+  @media (prefers-reduced-motion: no-preference) {
+    .historia-raiz .cenario::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--fundo);
+      opacity: 0;
+      animation: historia-acende 900ms linear;
+    }
+  }
+}
+@keyframes historia-acende {
+  0% {
+    opacity: 1;
+  }
+  34% {
+    opacity: 0.45;
+  }
+  44% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}

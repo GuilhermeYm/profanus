@@ -1,0 +1,180 @@
+/* Perguntas: a linha embaixo de cada uma é a fresta de uma porta. Aberta, a luz passa por baixo e ilumina a resposta. */
+:where(.historia) {
+  .perguntas {
+    overflow: hidden;
+    overflow: clip;
+    background: none;
+  }
+  /* O fundo é uma peça à parte: quando uma resposta abre, ele desce junto com as perguntas, sem pular */
+  .perguntas-fundo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-bottom: 2px solid var(--vermelho);
+    background: var(--fundo);
+  }
+
+  .perguntas-grade {
+    display: grid;
+    gap: 32px;
+  }
+  .perguntas-intro {
+    max-width: 312px;
+    margin-top: 20px;
+    color: var(--texto-apoio);
+    font-size: 0.9375rem;
+    line-height: 1.4375rem;
+  }
+  .perguntas-doc {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-top: 12px;
+    color: var(--vermelho-claro);
+    font: 500 0.8125rem/1 var(--mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .perguntas-doc > * {
+    height: 19px;
+    border-bottom: 1px solid;
+  }
+  .perguntas-doc svg {
+    width: 18px;
+    transition: transform 200ms var(--sai);
+  }
+  .perguntas-doc:active {
+    opacity: 0.7;
+  }
+
+  .perguntas-lista {
+    border-top: 1px solid var(--linha);
+  }
+  .perguntas-item {
+    position: relative;
+  }
+  .perguntas-pergunta {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    min-height: 61px;
+    padding: 16px;
+    border-bottom: 1px solid var(--linha);
+    list-style: none;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .perguntas-pergunta::-webkit-details-marker {
+    display: none;
+  }
+  .perguntas-pergunta:focus-visible {
+    outline-offset: -3px;
+  }
+  .perguntas-numero {
+    flex: none;
+    color: var(--vermelho-claro);
+    font: 700 0.75rem/1 var(--mono);
+  }
+  .perguntas-texto {
+    min-width: 0;
+    color: var(--texto-forte);
+    font: 500 1.125rem/1.75rem var(--mono);
+    overflow-wrap: break-word;
+  }
+  .perguntas-mais {
+    display: grid;
+    place-items: center;
+    flex: none;
+    align-self: flex-start;
+    width: 28px;
+    height: 28px;
+    margin-left: auto;
+    border: 1px solid var(--borda);
+    background: var(--fundo-secao);
+    color: var(--vermelho-claro);
+    transition: border-color 140ms var(--sai), transform 140ms var(--sai);
+  }
+  .perguntas-mais svg {
+    width: 11px;
+    height: 11px;
+    stroke-width: 2.6;
+    transition: transform 200ms var(--sai);
+  }
+  .perguntas-pergunta:active .perguntas-mais {
+    transform: scale(0.94);
+  }
+
+  /* A fresta: em repouso, só a linha apagada. ::before é a luz da pergunta aberta, e o <i> é a luz que passa no corredor */
+  .perguntas-fresta {
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 56px;
+    overflow: hidden;
+    overflow: clip;
+    pointer-events: none;
+  }
+  .perguntas-fresta::before,
+  .perguntas-fresta i {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  .perguntas-fresta::before {
+    background: linear-gradient(var(--texto-forte) 0 2px, transparent 0), radial-gradient(52% 100% at 50% 0, rgb(245 242 242 / 0.17), transparent);
+    clip-path: inset(0 100% 0 0);
+    transition: opacity 140ms var(--sai), clip-path 0s step-end 140ms;
+  }
+  .perguntas-fresta i {
+    background: radial-gradient(22% 4000% at 50% 0, var(--texto-forte), transparent) 0 0 / 100% 2px no-repeat, radial-gradient(24% 100% at 50% 0, rgb(245 242 242 / 0.26), transparent);
+  }
+  .perguntas-item[open]:not(.perguntas-fechando) .perguntas-fresta::before {
+    clip-path: inset(0);
+    opacity: 1;
+    transition: opacity 60ms var(--sai), clip-path 460ms var(--sai);
+  }
+  .perguntas-item[open]:not(.perguntas-fechando) .perguntas-mais svg {
+    transform: rotate(45deg);
+  }
+
+  .perguntas-resposta {
+    position: relative;
+    padding: 22px 16px 28px 45px;
+    font-size: 1rem;
+  }
+  .perguntas-resposta p {
+    max-width: 640px;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 350px) {
+    .perguntas-texto {
+      font-size: 1rem;
+      line-height: 1.625rem;
+    }
+  }
+  @media (min-width: 960px) {
+    .perguntas-grade {
+      grid-template-columns: minmax(max-content, 0.48fr) minmax(0, 1fr);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .perguntas-pergunta:hover .perguntas-mais {
+      border-color: var(--vermelho-claro);
+    }
+    .perguntas-doc:hover svg {
+      transform: translateX(3px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .perguntas-fresta::before,
+    .perguntas-item[open]:not(.perguntas-fechando) .perguntas-fresta::before,
+    .perguntas-mais svg,
+    .perguntas-doc svg {
+      transition: none;
+    }
+  }
+}
