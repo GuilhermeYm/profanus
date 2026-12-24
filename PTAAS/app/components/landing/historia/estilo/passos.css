@@ -1,0 +1,262 @@
+/* Como funciona: três passos num caminho só. Uma luz branca corre de uma placa à outra
+   e espera no 2 até a posse ser confirmada. O estado final é o padrão: sem .viva, tudo já aparece aceso. */
+:where(.historia) {
+  .passos {
+    --placa: 44px;
+    --luz: 245 242 242;
+    background: var(--fundo-secao);
+    overflow-wrap: break-word;
+  }
+  .passos-lista {
+    margin-top: 36px;
+  }
+  .passos-passo {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--placa) minmax(0, 1fr);
+    column-gap: 18px;
+    padding-bottom: 28px;
+  }
+  .passos-passo:last-child {
+    padding-bottom: 0;
+  }
+
+  /* A claridade que a placa acesa joga no texto. closest-side faz a luz acabar antes da beirada, sem quina */
+  .passos-passo::before {
+    content: "";
+    position: absolute;
+    top: -40px;
+    left: -40px;
+    width: min(100% + 40px, 520px);
+    height: 210px;
+    background: radial-gradient(56px 56px at 62px 62px, rgb(var(--luz) / 0.2), rgb(var(--luz) / 0.06) 55%, transparent), radial-gradient(closest-side at 50% 98px, rgb(var(--luz) / 0.075), rgb(var(--luz) / 0.03) 50%, transparent);
+    transition: opacity 900ms var(--sai);
+    pointer-events: none;
+  }
+
+  .passos-placa {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: var(--placa);
+    height: var(--placa);
+    border: 1px solid var(--borda);
+    background: var(--color-ember-wash);
+    color: var(--vermelho-claro);
+    font: 700 0.875rem/1 var(--mono);
+  }
+  .passos-placa::after {
+    content: attr(data-numero);
+    position: absolute;
+    inset: -1px;
+    display: grid;
+    place-items: center;
+    background: var(--texto-forte);
+    color: var(--fundo);
+    transition: opacity 240ms var(--sai);
+  }
+
+  .passos-texto {
+    position: relative;
+    z-index: 1;
+    transition: opacity 750ms var(--sai);
+  }
+  .passos-nome {
+    color: var(--texto-forte);
+    font: 700 1.25rem/1.2 var(--titulo);
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+  .passos-texto p {
+    max-width: 38ch;
+    margin-top: 8px;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  .passos-junto {
+    white-space: nowrap;
+  }
+
+  /* O trecho do caminho entre uma placa e a próxima. No celular ele desce, no computador vai para o lado */
+  .passos-trecho {
+    position: absolute;
+    top: var(--placa);
+    bottom: 0;
+    left: 0;
+    width: var(--placa);
+    overflow: hidden;
+    overflow: clip;
+  }
+  .passos-trecho::before,
+  .passos-luz::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 0.5px);
+    width: 1px;
+  }
+  .passos-trecho::before {
+    background: var(--borda);
+  }
+  .passos-luz {
+    position: absolute;
+    inset: 0;
+    transition: transform 750ms var(--vai);
+  }
+  .passos-luz::before {
+    background: rgb(var(--luz) / 0.6);
+  }
+  .passos-luz::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -40px;
+    width: 100%;
+    height: 130px;
+    background: radial-gradient(3px 60px at 50% 58%, var(--texto-forte), transparent), radial-gradient(20px 62px at 50% 58%, rgb(var(--luz) / 0.5), transparent);
+    opacity: 0;
+  }
+
+  /* A confirmação fica no caminho, num vão da linha: enquanto ela não vem, o caminho está interrompido ali */
+  /* a linha se abre para o visto passar */
+  .passos-passo:has(.passos-posse) .passos-trecho {
+    --cheia: linear-gradient(var(--fundo), var(--fundo));
+    --vao: var(--cheia) 0 100% / 100% 28px no-repeat, var(--cheia) 0 0 / 100% calc(100% - 62px) no-repeat;
+    -webkit-mask: var(--vao);
+    mask: var(--vao);
+  }
+  .passos-posse {
+    position: relative;
+    z-index: 1;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: var(--placa) minmax(0, 1fr);
+    column-gap: 18px;
+    align-items: center;
+    margin-top: 14px;
+    color: var(--verde);
+    font: 700 0.875rem/1.2 var(--mono);
+  }
+  .passos-visto {
+    display: grid;
+    place-items: center;
+    height: 34px;
+  }
+  .passos-visto svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2;
+    transition: clip-path 420ms var(--sai);
+  }
+  .passos-aviso {
+    transition: opacity 360ms var(--sai) 200ms, clip-path 420ms var(--sai) 200ms;
+  }
+
+  @media (min-width: 900px) {
+    .passos-lista {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 40px;
+    }
+    .passos-passo {
+      grid-template-rows: var(--placa) auto;
+      column-gap: 0;
+      padding-bottom: 0;
+    }
+    .passos-passo::before {
+      left: -140px;
+      width: calc(100% + 140px);
+      height: 230px;
+      background: radial-gradient(74px 60px at 162px 62px, rgb(var(--luz) / 0.22), rgb(var(--luz) / 0.07) 50%, transparent), radial-gradient(closest-side at 268px 118px, rgb(var(--luz) / 0.075), rgb(var(--luz) / 0.03) 50%, transparent);
+    }
+    .passos-texto {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      padding: 22px 40px 0 0;
+    }
+    .passos-trecho {
+      top: 0;
+      right: 0;
+      bottom: auto;
+      left: var(--placa);
+      width: auto;
+      height: var(--placa);
+    }
+    .passos-trecho::before,
+    .passos-luz::before {
+      top: calc(50% - 0.5px);
+      right: 0;
+      bottom: auto;
+      left: 0;
+      width: auto;
+      height: 1px;
+    }
+    .passos-luz::after {
+      top: 0;
+      right: -50px;
+      bottom: auto;
+      left: auto;
+      width: 170px;
+      height: 100%;
+      background: radial-gradient(76px 3px at 62% 50%, var(--texto-forte), transparent), radial-gradient(80px 20px at 62% 50%, rgb(var(--luz) / 0.5), transparent);
+    }
+    .passos-posse {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: start;
+      display: flex;
+      gap: 10px;
+      width: 192px;
+      margin: 0 0 0 20px;
+      padding-left: 13px;
+      white-space: nowrap;
+    }
+    .passos-passo:has(.passos-posse) .passos-trecho {
+      --vao: var(--cheia) 0 0 / 20px 100% no-repeat, var(--cheia) 100% 0 / calc(100% - 212px) 100% no-repeat;
+    }
+    .passos-visto {
+      height: auto;
+    }
+  }
+
+  /* Antes de a luz chegar. O texto já se lê: ela só o destaca */
+  .viva .passos-passo:not([data-aceso])::before,
+  .viva .passos-passo:not([data-aceso]) .passos-placa::after {
+    opacity: 0;
+  }
+  .viva .passos-passo:not([data-aceso]) .passos-texto {
+    opacity: 0.76;
+  }
+  .viva .passos-passo:not([data-seguiu]) .passos-luz {
+    transform: translateY(-101%);
+  }
+  .viva .passos-passo[data-seguiu] .passos-luz::after {
+    animation: passos-cabeca 900ms var(--sai);
+  }
+  .viva .passos-passo:not([data-posse]) .passos-visto svg {
+    clip-path: inset(0 100% 0 0);
+  }
+  .viva .passos-passo:not([data-posse]) .passos-aviso {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+  @media (min-width: 900px) {
+    .viva .passos-passo:not([data-seguiu]) .passos-luz {
+      transform: translateX(-101%);
+    }
+  }
+}
+@keyframes passos-cabeca {
+  0% {
+    opacity: 0;
+  }
+  14%,
+  76% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

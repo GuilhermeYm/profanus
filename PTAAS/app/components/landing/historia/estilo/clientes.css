@@ -1,0 +1,325 @@
+/* Clientes: as telas ficam na penumbra e só a do centro acende, como quem abre a porta da frente.
+   Sem JavaScript não há .viva nem .parada: vira uma fila que rola com o dedo e com a barra, sem botões. */
+:where(.historia) {
+  .clientes {
+    --vao: 16px;
+    --cartao: min(400px, 78cqi);
+    --vem: 160ms;
+    --luz: 760ms var(--sai);
+  }
+  .clientes-alto {
+    display: grid;
+  }
+  .clientes-nota {
+    margin-top: 16px;
+    color: var(--texto-apoio);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+
+  /* No celular a fila encosta nas bordas da tela, e as vizinhas aparecem pela metade */
+  .clientes-palco {
+    position: relative;
+    margin: 24px calc(-1 * var(--margem)) 0;
+    container-type: inline-size;
+  }
+  .clientes-trilho {
+    margin-block: -6px;
+    padding-block: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: var(--borda) transparent;
+  }
+  .clientes-fila {
+    display: flex;
+    gap: var(--vao);
+    width: max-content;
+    padding-inline: var(--margem);
+  }
+  .clientes-item {
+    flex: 0 0 var(--cartao);
+    width: var(--cartao);
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  .clientes-cartao {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid var(--linha);
+    background: var(--fundo-secao);
+    -webkit-touch-callout: none;
+  }
+  .clientes-cartao::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border: 1px solid rgb(245 242 242 / 0.42);
+    opacity: 0;
+    transition: opacity var(--luz);
+    pointer-events: none;
+  }
+  .clientes-tela {
+    position: relative;
+    display: block;
+    flex: none;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    background: var(--fundo);
+  }
+  .clientes-tela img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+    opacity: 0.92;
+  }
+
+  /* A penumbra são duas camadas: uma escura à direita, outra à esquerda. Juntas dão uns 70% por igual.
+     Tirando uma antes da outra, a luz atravessa a tela, e só a opacidade muda. */
+  .clientes-tela::before,
+  .clientes-tela::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: 1;
+    background: linear-gradient(90deg, rgb(5 5 6 / 0), rgb(5 5 6 / 0.47) 50%, rgb(5 5 6 / 0.72));
+    opacity: 0.3;
+    transition: opacity var(--luz);
+    pointer-events: none;
+  }
+  .clientes-tela::after {
+    transform: scaleX(-1);
+  }
+
+  .clientes-ficha {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 14px;
+    min-height: 76px;
+    padding: 14px 16px;
+  }
+  /* A claridade da tela acesa cai no chão, em cima do nome */
+  .clientes-ficha::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgb(245 242 242 / 0.17), rgb(245 242 242 / 0.04) 60%, transparent);
+    opacity: 0;
+    transition: opacity var(--luz);
+  }
+  .clientes-logo {
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+  }
+  .clientes-dados {
+    position: relative;
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .clientes-nome {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--texto-forte);
+    font: 700 0.9375rem/1.2 var(--mono);
+  }
+  .clientes-nome svg {
+    flex: none;
+    color: var(--vermelho-claro);
+  }
+  .clientes-descricao {
+    color: var(--texto-apoio);
+    font: 500 0.8125rem/1.35 var(--mono);
+  }
+  .clientes-cartao:active .clientes-dados {
+    transform: translateY(1px);
+  }
+
+  .clientes-controles {
+    display: none;
+    align-items: center;
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .clientes-conta {
+    color: var(--texto-discreto);
+    font: 700 0.8125rem/1 var(--mono);
+    white-space: nowrap;
+  }
+  .clientes-conta b {
+    color: var(--texto-forte);
+  }
+  .clientes-linha {
+    position: relative;
+    flex: 1;
+    height: 1px;
+    background: var(--linha);
+  }
+  .clientes-marca {
+    position: absolute;
+    top: -0.5px;
+    left: 0;
+    width: calc(100% / var(--total));
+    height: 2px;
+    background: color-mix(in srgb, var(--vermelho) 48%, var(--fundo));
+    transition: transform 520ms var(--sai);
+  }
+  .clientes-tempo {
+    position: absolute;
+    inset: 0;
+    background: var(--vermelho);
+    transform-origin: 0 50%;
+  }
+  .clientes-botoes {
+    display: flex;
+    gap: 8px;
+  }
+  .clientes-pausa svg:last-child,
+  .clientes[data-parado] .clientes-pausa svg:first-child {
+    display: none;
+  }
+  .clientes[data-parado] .clientes-pausa svg:last-child {
+    display: block;
+  }
+
+  @media (min-width: 900px) {
+    .clientes {
+      --vao: 20px;
+    }
+    .clientes-alto > * {
+      grid-area: 1 / 1;
+    }
+    .clientes-nota {
+      align-self: end;
+      justify-self: end;
+      margin: 0;
+      padding-bottom: 21px;
+    }
+    .clientes-palco {
+      margin: 34px 0 0;
+    }
+    .clientes-fila {
+      padding-inline: 0;
+    }
+    .clientes-controles {
+      gap: 20px;
+    }
+  }
+  @media (min-width: 1100px) {
+    .clientes {
+      --cartao: calc((100cqi - 2 * var(--vao)) / 3);
+    }
+  }
+
+  /* Com JavaScript: a do centro acende e as outras ficam no escuro. O primeiro cartão já nasce no centro. */
+  :is(.viva, .parada) .clientes-trilho {
+    scrollbar-width: none;
+  }
+  :is(.viva, .parada) .clientes-trilho::-webkit-scrollbar {
+    display: none;
+  }
+  :is(.viva, .parada) .clientes-fila {
+    padding-inline: calc(50cqi - var(--cartao) / 2);
+  }
+  /* Com as cópias, mais uma tela de pista vazia de cada lado: se a rolagem encostasse na ponta, o Chrome
+     entenderia o dedo como "voltar", e a pessoa sairia do site */
+  :is(.viva, .parada) .clientes[data-gira] .clientes-fila {
+    padding-inline: calc(150cqi - var(--cartao) / 2);
+  }
+  :is(.viva, .parada) .clientes-controles {
+    display: flex;
+  }
+  :is(.viva, .parada) .clientes-palco::before,
+  :is(.viva, .parada) .clientes-palco::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    width: clamp(20px, 5cqi, 56px);
+    background: linear-gradient(90deg, var(--fundo), transparent);
+    pointer-events: none;
+  }
+  :is(.viva, .parada) .clientes-palco::before {
+    left: 0;
+  }
+  :is(.viva, .parada) .clientes-palco::after {
+    right: 0;
+    transform: scaleX(-1);
+  }
+  :is(.viva, .parada) .clientes-tela::before {
+    opacity: 1;
+    transition-delay: 170ms;
+  }
+  :is(.viva, .parada) .clientes-tela::after {
+    opacity: 1;
+    transition-delay: 50ms;
+  }
+  :is(.viva, .parada) [data-acesa] .clientes-tela::before {
+    opacity: 0;
+    transition-delay: calc(var(--vem) + 220ms);
+  }
+  :is(.viva, .parada) [data-acesa] .clientes-tela::after {
+    opacity: 0;
+    transition-delay: calc(var(--vem) + 50ms);
+  }
+  :is(.viva, .parada) [data-acesa] .clientes-cartao::after,
+  :is(.viva, .parada) [data-acesa] .clientes-ficha::before {
+    opacity: 1;
+    transition-delay: calc(var(--vem) + 170ms);
+  }
+  /* As camadas dos cartões ficam prontas enquanto a seção está na tela: sem isso o primeiro movimento trava */
+  .viva .clientes[data-perto] .clientes-cartao {
+    will-change: transform;
+  }
+  /* Voltando, a luz entra pelo outro lado */
+  .viva .clientes[data-volta] .clientes-tela::before {
+    transition-delay: 50ms;
+  }
+  .viva .clientes[data-volta] .clientes-tela::after {
+    transition-delay: 170ms;
+  }
+  .viva .clientes[data-volta] [data-acesa] .clientes-tela::before {
+    transition-delay: calc(var(--vem) + 50ms);
+  }
+  .viva .clientes[data-volta] [data-acesa] .clientes-tela::after {
+    transition-delay: calc(var(--vem) + 220ms);
+  }
+
+  .parada .clientes-pausa {
+    display: none;
+  }
+  .parada .clientes-marca,
+  .parada .clientes-cartao::after,
+  .parada .clientes-tela::before,
+  .parada .clientes-tela::after,
+  .parada .clientes-ficha::before {
+    transition: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .clientes-cartao:hover::after {
+      opacity: 1;
+      transition: opacity 240ms var(--sai);
+    }
+    :is(.viva, .parada) .clientes-item:not([data-acesa]) .clientes-cartao:hover .clientes-tela::before,
+    :is(.viva, .parada) .clientes-item:not([data-acesa]) .clientes-cartao:hover .clientes-tela::after {
+      opacity: 0.5;
+      transition: opacity 300ms var(--sai);
+    }
+  }
+}

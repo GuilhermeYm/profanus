@@ -1,0 +1,226 @@
+/* Chamada final: a porta fecha atrás do texto, e o botão acende por último. A parede aparece por trás.
+   Tela deitada: texto à esquerda, porta à direita. Em pé: porta em cima, texto embaixo. É a mesma divisão da câmera. */
+:where(.historia) {
+  .chamada {
+    --chamada-largura: min(460px, 46vw);
+    --chamada-fim: calc(max(var(--margem), 50% - var(--largura) / 2) + var(--chamada-largura));
+    position: relative;
+    z-index: 1;
+    display: grid;
+    align-items: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-block: calc(var(--menu) + 32px) 48px;
+  }
+  /* O véu escurece a parede só do lado do texto. */
+  .chamada::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, rgb(5 5 6 / 0.84) calc(var(--chamada-fim) - 60px), rgb(5 5 6 / 0) calc(var(--chamada-fim) + 150px));
+    pointer-events: none;
+  }
+  .chamada-conteudo {
+    position: relative;
+    max-width: var(--chamada-largura);
+  }
+
+  .chamada-caixa {
+    margin-top: 32px;
+    padding: clamp(20px, 2.3vw, 32px);
+    border: 1px solid var(--borda);
+    background: var(--fundo);
+  }
+  .chamada-titulo {
+    padding-bottom: 16px;
+    font-size: clamp(1.375rem, 2.1vw, 1.8125rem);
+  }
+  .chamada-texto {
+    margin-top: 18px;
+    font-size: 1.125rem;
+    line-height: 1.625rem;
+  }
+
+  .chamada-acao {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    width: fit-content;
+    margin-top: 26px;
+  }
+  .chamada-botao {
+    min-width: 188px;
+  }
+  /* O clarão em volta do botão: uma faixa de luz que a máscara desfaz nas pontas. */
+  .chamada-acao::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -30px;
+    background: linear-gradient(transparent, var(--vermelho) 45%, var(--vermelho) 55%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 60px, black calc(100% - 60px), transparent);
+    mask-image: linear-gradient(90deg, transparent, black 60px, black calc(100% - 60px), transparent);
+    opacity: 0.16;
+    pointer-events: none;
+  }
+
+  /* O botão apagado é uma camada por cima do botão de verdade, e o clique passa por ela. O recorte de dentro são duas metades:
+     quando o botão acende, elas encolhem para os lados, e o vermelho aparece do meio, como uma fresta. */
+  .chamada-apagado {
+    position: absolute;
+    inset: 0;
+    display: none;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+    color: var(--texto-forte);
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: transform 120ms var(--sai), visibility 0s 560ms;
+  }
+  .chamada-apagado > span {
+    --contorno: var(--color-line-ui);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--contorno);
+    background: linear-gradient(45deg, transparent calc(50% - 0.7px), var(--contorno) 0) 100% 0 / 10px 10px no-repeat border-box var(--fundo);
+    clip-path: polygon(0 0, 51% 0, 51% 100%, 0 100%, 0 0, 100% 0, 100% 100%, 49% 100%, 49% 0);
+    transition: clip-path 560ms var(--vai);
+  }
+  .viva .chamada-apagado {
+    display: grid;
+  }
+  .chamada-acesa .chamada-apagado {
+    visibility: hidden;
+  }
+  .chamada-acesa .chamada-apagado > span {
+    clip-path: polygon(0 0, 0 0, 0 100%, 0 100%, 0 0, 100% 0, 100% 100%, 100% 100%, 100% 0);
+  }
+  .chamada-botao:active + .chamada-apagado {
+    transform: scale(0.97);
+  }
+  .chamada-botao:focus-visible + .chamada-apagado > span {
+    outline: 2px solid var(--texto-forte);
+    outline-offset: -6px;
+  }
+  .viva .chamada:not(.chamada-acesa) .chamada-acao::before {
+    opacity: 0;
+  }
+  .viva .chamada-acesa .chamada-acao::before {
+    animation: chamada-brilha 1100ms 260ms var(--sai) backwards;
+  }
+
+  @media (orientation: portrait) {
+    .chamada {
+      grid-template-columns: 100%;
+      align-content: end;
+      min-height: 90vh;
+      min-height: 90svh;
+      padding-block: calc(var(--menu) + 160px) 16px;
+    }
+    /* Aqui o véu acompanha a altura do texto: ocupa a mesma célula da grade e sobra 100px para cima. */
+    .chamada::before {
+      position: relative;
+      inset: auto;
+      grid-area: 1 / 1;
+      align-self: stretch;
+      margin: -100px 0 -16px;
+      background: linear-gradient(rgb(5 5 6 / 0), rgb(5 5 6 / 0.8) 106px, var(--fundo) 210px);
+    }
+    .chamada > .envolve {
+      grid-area: 1 / 1;
+    }
+    .chamada-conteudo {
+      max-width: 560px;
+    }
+    .chamada .fala {
+      font-size: clamp(1.5625rem, 7.2vw, 2.625rem);
+    }
+    .chamada-caixa {
+      margin-top: 14px;
+      padding: 16px;
+    }
+    .chamada-titulo {
+      padding-bottom: 12px;
+      font-size: clamp(1.25rem, 5.85vw, 1.8125rem);
+    }
+    .chamada-texto {
+      margin-top: 14px;
+      font-size: 1rem;
+      line-height: 1.4375rem;
+    }
+    .chamada-acao {
+      width: auto;
+      margin-top: 16px;
+    }
+  }
+  /* Nesta largura o rodapé ganha duas linhas. O texto menor perde uma, e no fim da página ele aparece inteiro com o botão. */
+  @media (orientation: portrait) and (max-width: 365px) {
+    .chamada-texto {
+      font-size: 0.9375rem;
+      line-height: 1.375rem;
+    }
+  }
+  /* No fim da página o rodapé ocupa o pé da tela. Descontada a altura dele (--rodape, medida em components/landing/footer.tsx),
+     a frase e o botão cabem inteiros entre ele e o menu. */
+  @media (orientation: landscape) and (min-width: 768px) {
+    .chamada {
+      --rodape: 245px;
+      min-height: calc(100vh - var(--rodape));
+      min-height: calc(100svh - var(--rodape));
+      padding-block: calc(var(--menu) + 16px) 16px;
+    }
+  }
+  @media (orientation: landscape) and (min-width: 1057px) {
+    /* daqui para cima, o e-mail e o WhatsApp do rodapé cabem na mesma linha */
+    .chamada {
+      --rodape: 201px;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 700px) {
+    .chamada-caixa {
+      margin-top: 18px;
+      padding: 18px 22px;
+    }
+    .chamada-titulo {
+      padding-bottom: 12px;
+    }
+    .chamada-texto {
+      margin-top: 12px;
+    }
+    .chamada-acao {
+      margin-top: 16px;
+    }
+  }
+  /* Janela muito baixa e celular deitado. */
+  @media (orientation: landscape) and (max-height: 580px) {
+    .chamada {
+      padding-block: calc(var(--menu) + 12px) 12px;
+    }
+    .chamada-caixa {
+      margin-top: 16px;
+      padding: 16px 20px;
+    }
+    .chamada-titulo {
+      padding-bottom: 10px;
+    }
+    .chamada-texto {
+      margin-top: 12px;
+      font-size: 1rem;
+      line-height: 1.4375rem;
+    }
+    .chamada-acao {
+      margin-top: 14px;
+    }
+  }
+}
+/* A luz estoura e assenta. */
+@keyframes chamada-brilha {
+  from {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.62;
+  }
+}

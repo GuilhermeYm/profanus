@@ -1,14 +1,22 @@
 import type { Metadata } from "next";
-import "@/components/landing/landing.css";
+import { headers } from "next/headers";
+import "@/components/landing/historia/estilo/historia.css";
 import { NavDock } from "@/components/site/nav-dock";
-import { Hero } from "@/components/landing/hero";
-import { ClientsMarquee } from "@/components/landing/clients-marquee";
-import { Plans } from "@/components/landing/plans";
-import { Faq, QUESTIONS } from "@/components/landing/faq";
-import { FinalCta } from "@/components/landing/final-cta";
+import { QUESTIONS } from "@/components/landing/faq";
 import { Footer } from "@/components/landing/footer";
-import { ScrollProgress } from "@/components/landing/scroll-reveal";
+import { Historia, Sinal } from "@/components/landing/historia/historia";
+import { Cenario } from "@/components/landing/historia/secoes/cenario";
+import { Chamada } from "@/components/landing/historia/secoes/chamada";
+import { Clientes } from "@/components/landing/historia/secoes/clientes";
+import { Dominio } from "@/components/landing/historia/secoes/dominio";
+import { Passos } from "@/components/landing/historia/secoes/passos";
+import { Perguntas } from "@/components/landing/historia/secoes/perguntas";
+import { Planos } from "@/components/landing/historia/secoes/planos";
+import { Portas } from "@/components/landing/historia/secoes/portas";
+import { Relatorio } from "@/components/landing/historia/secoes/relatorio";
+import { Topo } from "@/components/landing/historia/secoes/topo";
 import { JsonLd } from "@/components/seo/json-ld";
+import { NONCE_HEADER } from "@/lib/csp";
 import { OG_BASE, twitterFrom } from "@/lib/site";
 import { faqPage, organizationGraph } from "@/lib/structured-data";
 
@@ -31,21 +39,30 @@ export const metadata: Metadata = {
   twitter: twitterFrom(HOME_TITLE, HOME_DESCRIPTION),
 };
 
-export default function Home() {
+export default async function Home() {
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
-    <div className="relative isolate bg-void-950 text-alabaster-100">
+    <div className="historia-pagina relative isolate bg-void-950 text-alabaster-100">
       <JsonLd data={organizationGraph()} />
       <JsonLd data={faqPage(QUESTIONS)} />
-      <ScrollProgress />
+      <div aria-hidden="true" className="historia-progresso" />
       <NavDock />
-      <div className="mx-auto max-w-[1440px] border-x border-void-700">
-        <main id="conteudo" className="overflow-x-clip">
-          <Hero />
-          <ClientsMarquee />
-          <Plans />
-          <Faq />
-          <FinalCta />
+      <Historia>
+        <Cenario />
+        <main id="conteudo" tabIndex={-1}>
+          <Topo />
+          <Sinal nonce={nonce} />
+          <Dominio />
+          <Portas />
+          <Relatorio />
+          <Passos />
+          <Clientes />
+          <Planos />
+          <Perguntas />
+          <Chamada />
         </main>
+      </Historia>
+      <div className="relative z-10">
         <Footer />
       </div>
     </div>

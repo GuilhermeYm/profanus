@@ -1,0 +1,529 @@
+/* Relatório: a prova de uma falha, em leitura técnica ou simples. O estado final é o padrão; quem apaga para depois acender é o movimento. */
+:where(.historia) {
+  .relatorio {
+    --rubor: var(--color-ember-wash);
+    overflow-wrap: break-word;
+  }
+  .relatorio-quadro {
+    display: grid;
+  }
+  .relatorio-fala .tecnica {
+    margin-top: 14px;
+    text-wrap: balance;
+  }
+
+  /* Caixa */
+  .relatorio-caixa {
+    position: relative;
+    padding-top: 2px;
+    border: solid var(--borda);
+    border-width: 0 1px 1px;
+    background: var(--fundo);
+  }
+  .relatorio-risco {
+    position: absolute;
+    z-index: 2;
+    inset: 0 -1px auto;
+    height: 2px;
+    background: var(--vermelho);
+    pointer-events: none;
+  }
+  .relatorio-cabeca,
+  .relatorio-pe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 16px;
+    padding: 8px 16px;
+    background: var(--fundo-secao);
+    color: var(--texto-discreto);
+    font: 500 0.75rem/1.25rem var(--mono);
+    letter-spacing: 0.08em;
+  }
+  .relatorio-cabeca {
+    border-bottom: 1px solid var(--linha);
+    text-transform: uppercase;
+  }
+  .relatorio-achado {
+    color: var(--vermelho-claro);
+    font-weight: 700;
+  }
+  .relatorio-achado::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    background: var(--vermelho);
+  }
+  .relatorio-pe {
+    border-top: 1px solid var(--linha);
+    padding-block: 10px;
+  }
+  .relatorio-alta,
+  .relatorio-selo {
+    text-transform: uppercase;
+  }
+  .relatorio-selo {
+    padding-inline: 8px;
+    border: 1px solid rgb(255 42 54 / 0.5);
+    background: var(--rubor);
+    color: var(--vermelho-claro);
+    font-weight: 700;
+  }
+
+  /* Abas */
+  .relatorio-abas {
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--linha);
+    background: var(--fundo-secao);
+  }
+  .relatorio-abas button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--texto-discreto);
+    font: 700 0.75rem/1.25rem var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: background-color 140ms var(--sai), color 140ms var(--sai);
+  }
+  .relatorio-abas button:not(:last-child) {
+    border-right: 1px solid var(--linha);
+  }
+  .relatorio-abas b {
+    color: var(--vermelho-claro);
+    font-weight: inherit;
+  }
+  .relatorio-abas button::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--vermelho);
+    transform: scaleX(0);
+    transition: transform 220ms var(--sai);
+  }
+  .relatorio-abas [aria-selected="true"] {
+    background: var(--rubor);
+    color: var(--texto-forte);
+  }
+  .relatorio-abas [aria-selected="true"]::after {
+    transform: none;
+  }
+
+  /* Linhas do relatório. A linha comprida quebra com recuo de dois caracteres. */
+  .relatorio-painel {
+    padding: 20px;
+  }
+  .relatorio-painel > :not(.relatorio-nome) + * {
+    margin-top: 12px;
+  }
+  .relatorio-codigo {
+    padding: 8px 12px;
+    border: 1px solid var(--linha);
+    background: var(--fundo-secao);
+    color: var(--texto);
+    font: 500 0.75rem/1.5rem var(--mono);
+    font-variant-ligatures: none;
+    letter-spacing: 0.08em;
+  }
+  .relatorio-pedido {
+    display: grid;
+    gap: 4px;
+    padding-block: 12px;
+  }
+  .relatorio-manifesto {
+    display: grid;
+    gap: 2px;
+    padding-block: 10px;
+  }
+  .relatorio-linha {
+    padding-left: 2ch;
+    text-indent: -2ch;
+    text-wrap-style: auto;
+  }
+  .relatorio-junto {
+    white-space: nowrap;
+  }
+  .relatorio-posse {
+    color: var(--verde);
+  }
+  .relatorio-posse svg {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-left: -2px;
+    vertical-align: -1px;
+  }
+  .relatorio-forte {
+    color: var(--texto-forte);
+    font-weight: 700;
+  }
+  .relatorio-fraca {
+    color: var(--texto-discreto);
+  }
+  .relatorio-corpo {
+    color: var(--texto-apoio);
+  }
+  .relatorio-vazou {
+    position: relative;
+    margin-top: 4px;
+    padding: 4px 12px 4px calc(10px + 2ch);
+    border-left: 2px solid var(--vermelho);
+    background: var(--rubor);
+    color: var(--texto-forte);
+    font-weight: 700;
+  }
+  .relatorio-vazou > span {
+    display: block;
+    transform-origin: 0 50%;
+  }
+  .relatorio-antes,
+  .relatorio-depois {
+    padding-inline: calc(8px + 2ch) 8px;
+  }
+  .relatorio-antes {
+    background: var(--rubor);
+    color: var(--vermelho-claro);
+  }
+  .relatorio-depois {
+    background: var(--fundo-destaque);
+    color: var(--verde);
+  }
+  .relatorio-titulo {
+    color: var(--vermelho-claro);
+    font-weight: 700;
+  }
+  .relatorio-hash {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--linha);
+    color: var(--texto-forte);
+  }
+  .relatorio-nota {
+    color: var(--texto);
+    font: 400 0.875rem/1.375rem var(--corpo);
+    text-wrap-style: balance;
+  }
+  .relatorio-validacao {
+    color: var(--texto-discreto);
+    font: 500 0.75rem/1.5rem var(--mono);
+  }
+  .relatorio-validacao b {
+    color: var(--texto-forte);
+    font-weight: 700;
+  }
+
+  /* Leitura simples */
+  .relatorio-simples {
+    display: grid;
+    grid-auto-rows: 1fr;
+    border-top: 1px solid var(--linha);
+    background: var(--fundo);
+  }
+  /* 33px: o texto começa na mesma linha do código da outra leitura */
+  .relatorio-parte {
+    display: grid;
+    grid-template-columns: 172px minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+    padding: 14px 33px;
+  }
+  .relatorio-parte + .relatorio-parte {
+    border-top: 1px solid var(--linha);
+  }
+  .relatorio-parte h3 {
+    color: var(--texto-forte);
+    font: 700 1.0625rem/1.2 var(--titulo);
+    text-transform: uppercase;
+  }
+  .relatorio-parte p {
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+
+  /* Técnico e Simples: a parte clara de um botão continua na do outro, então ela desliza inteira e a letra troca de cor no corte */
+  .relatorio-escolha {
+    grid-template-columns: 1fr 1fr;
+    width: min(100%, 320px);
+    padding: 4px;
+    border: 1px solid var(--borda);
+    background: var(--fundo-secao);
+  }
+  .relatorio-escolha button {
+    position: relative;
+    min-height: 44px;
+    color: var(--texto-apoio);
+    font: 700 0.875rem/1 var(--mono);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .relatorio-escolha button::after {
+    content: attr(data-nome);
+    content: attr(data-nome) / "";
+    position: absolute;
+    inset: 0 -1px;
+    display: grid;
+    place-items: center;
+    background: var(--texto-forte);
+    color: var(--fundo);
+    clip-path: inset(0 0% 0 0%);
+    transition: clip-path 280ms var(--vai);
+  }
+  .relatorio-escolha [value="tecnica"][aria-pressed="false"]::after {
+    clip-path: inset(0 0% 0 100%);
+  }
+  .relatorio-escolha [value="simples"][aria-pressed="false"]::after {
+    clip-path: inset(0 100% 0 0%);
+  }
+  .relatorio-escolha button:active {
+    transform: scale(0.97);
+  }
+  .relatorio-abas button:active {
+    background: var(--fundo-destaque);
+  }
+  .relatorio-escolha button:focus-visible {
+    z-index: 1;
+  }
+  .relatorio-abas button:focus-visible,
+  .relatorio-painel:focus-visible {
+    outline-offset: -5px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .relatorio-escolha [aria-pressed="false"]:hover,
+    .relatorio-abas [aria-selected="false"]:hover {
+      color: var(--texto-forte);
+    }
+  }
+
+  /* Sem JavaScript, tudo aparece em sequência. Com ele, as partes dividem o mesmo lugar, e a caixa não muda de altura. */
+  .relatorio-escolha,
+  .relatorio-abas,
+  .relatorio-luz {
+    display: none;
+  }
+  .relatorio-nome {
+    margin-bottom: 12px;
+    color: var(--texto-forte);
+    font: 700 0.875rem/1.25rem var(--mono);
+    text-transform: uppercase;
+  }
+  :is(.viva, .parada) :is(.relatorio-escolha, .relatorio-abas, .relatorio-leituras, .relatorio-paineis) {
+    display: grid;
+  }
+  :is(.viva, .parada) .relatorio-nome {
+    display: none;
+  }
+  :is(.viva, .parada) :is(.relatorio-leituras, .relatorio-paineis) > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  :is(.viva, .parada) .relatorio-painel:not(.relatorio-aberto) {
+    visibility: hidden;
+  }
+  :is(.viva, .parada) .relatorio-simples {
+    z-index: 1;
+    border-top: 0;
+    clip-path: inset(0 0 0 100%);
+    visibility: hidden;
+    transition: clip-path 340ms var(--vai), visibility 0s var(--vai) 340ms;
+  }
+  :is(.viva, .parada) [data-leitura="simples"] .relatorio-simples {
+    clip-path: inset(0);
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  :is(.viva, .parada) [data-leitura="simples"] .relatorio-tecnica {
+    visibility: hidden;
+    transition: visibility 0s var(--vai) 340ms;
+  }
+  .parada .relatorio *,
+  .parada .relatorio *::after {
+    transition: none;
+  }
+
+  /* A chegada. A luz é um risco com um halo: nasce no vão da porta, toma a largura da tela, encolhe e pousa no risco da caixa, que tem o mesmo halo. */
+  .relatorio-luz {
+    --vao: 54%;
+    position: absolute;
+    z-index: 2;
+    inset: -1px 0 auto;
+    height: 2px;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  .relatorio-luz::before,
+  .relatorio-luz::after {
+    transform-origin: var(--vao) 50%;
+  }
+  .relatorio-luz::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--vermelho);
+  }
+  .relatorio-luz::after,
+  .relatorio-risco::after {
+    content: "";
+    position: absolute;
+    inset: -72px 0;
+    background: radial-gradient(closest-side, rgb(255 42 54 / 0.5), rgb(255 42 54 / 0.16) 50%, rgb(255 42 54 / 0));
+  }
+  .relatorio-risco::after {
+    opacity: 0;
+  }
+  .relatorio-vazou::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--vermelho);
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (orientation: portrait) {
+    .relatorio-luz {
+      --vao: 68%;
+    }
+  }
+  /* Só o movimento põe estas classes, com a caixa ainda fora da tela */
+  .relatorio-espera .relatorio-caixa {
+    opacity: 0;
+  }
+  @supports (animation-timeline: view()) and (animation-range: entry 45vh) {
+    /* Com a caixa já alta na tela, a própria rolagem a mostra: num arranco com o polegar, a tela anda mesmo com o JavaScript ocupado.
+       Fica sem o atalho "animation": minificadores juntam view() a ele, e o navegador descarta a regra. */
+    .relatorio-espera .relatorio-caixa {
+      animation-name: relatorio-aparece;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 45vh entry calc(45vh + 1px);
+    }
+  }
+  .relatorio-acesa .relatorio-luz {
+    display: block;
+  }
+  .relatorio-apagada {
+    opacity: 0;
+  }
+
+  @media (max-width: 1119px) {
+    .relatorio-fala {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      align-items: center;
+      gap: 14px 24px;
+    }
+    .relatorio-fala .fala {
+      grid-column: 1 / -1;
+    }
+    .relatorio-fala .tecnica {
+      margin-top: 0;
+    }
+    .relatorio-caixa {
+      margin-top: 24px;
+    }
+  }
+  @media (max-width: 760px) {
+    .relatorio-fala {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    .relatorio-escolha {
+      width: 100%;
+      margin-top: 12px;
+    }
+    .relatorio-caixa {
+      margin-top: 12px;
+    }
+    .relatorio-cabeca,
+    .relatorio-pe {
+      gap: 6px 16px;
+      padding-inline: 12px;
+      letter-spacing: 0.04em;
+    }
+    .relatorio-cabeca {
+      row-gap: 0;
+    }
+    .relatorio-abas {
+      grid-template-columns: repeat(3, auto);
+    }
+    .relatorio-abas button {
+      flex-direction: column;
+      gap: 0;
+      padding: 8px 6px;
+      line-height: 1.0625rem;
+      letter-spacing: 0;
+    }
+    .relatorio-painel {
+      padding: 10px;
+    }
+    .relatorio-painel > :not(.relatorio-nome) + * {
+      margin-top: 10px;
+    }
+    .relatorio-codigo,
+    .relatorio-validacao {
+      font-size: 0.8125rem;
+      line-height: 1.3125rem;
+      letter-spacing: 0;
+    }
+    .relatorio-codigo {
+      padding-inline: 10px;
+    }
+    .relatorio-pedido {
+      gap: 6px;
+    }
+    .relatorio-manifesto {
+      gap: 3px;
+    }
+    .relatorio-vazou {
+      margin-top: 0;
+      padding-right: 8px;
+    }
+    .relatorio-parte {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      gap: 6px;
+      padding: 14px 21px;
+    }
+    .relatorio-parte p {
+      font-size: 1.0625rem;
+    }
+  }
+  @media (max-width: 319px) {
+    .relatorio-junto {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  @media (min-width: 1120px) {
+    .relatorio-quadro {
+      grid-template-columns: minmax(360px, 1fr) minmax(632px, 734px);
+    }
+    .relatorio-fala {
+      display: flex;
+      flex-direction: column;
+      padding: 32px 36px 36px;
+      border: solid var(--linha);
+      border-width: 1px 0 1px 1px;
+      background: var(--fundo);
+    }
+    .relatorio-escolha {
+      margin-top: auto;
+    }
+  }
+}
+@keyframes relatorio-aparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

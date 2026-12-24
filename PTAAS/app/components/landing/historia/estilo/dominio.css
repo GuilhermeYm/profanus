@@ -1,0 +1,214 @@
+/* Domínio: a frase e o terminal que confirma a posse. O fundo é transparente: a parede aparece atrás. */
+:where(.historia) {
+  .dominio {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    min-height: 60vh;
+    min-height: 60svh;
+    padding-block: 48px;
+  }
+  .dominio .fala {
+    max-width: 15em;
+  }
+
+  /* O véu continua o do topo: a mesma coluna escura à esquerda (--coluna, em topo.css). Ele se desfaz de
+     --some a --sumiu, antes da borda de baixo. */
+  .dominio {
+    --some: calc(100% - 140px);
+    --sumiu: 100%;
+  }
+  .dominio::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--coluna);
+    -webkit-mask-image: linear-gradient(black var(--some), transparent var(--sumiu));
+    mask-image: linear-gradient(black var(--some), transparent var(--sumiu));
+    pointer-events: none;
+  }
+  /* Em pé, a parede ocupa a largura toda, e o véu também. Ele cobre só a frase, que acaba antes do meio da
+     seção: o terminal tem fundo próprio, e embaixo dele a parede fica limpa, para a luz ser vista voltando.
+     */
+  @media (orientation: portrait) {
+    .dominio {
+      --some: calc(50% + 10px);
+      --sumiu: calc(50% + 90px);
+    }
+    .dominio::before {
+      background: linear-gradient(rgb(5 5 6 / 0), rgb(5 5 6 / 0.78) 48px);
+    }
+  }
+  /* No celular o topo termina escuro de lado a lado, e aqui começa igual. */
+  @media (max-width: 680px) and (orientation: portrait) {
+    .dominio::before {
+      background: linear-gradient(rgb(5 5 6 / 0.94), rgb(5 5 6 / 0.78) 110px);
+    }
+  }
+  @media (max-height: 540px) and (orientation: landscape) {
+    .dominio::before {
+      background: linear-gradient(rgb(5 5 6 / 0.94), rgb(5 5 6 / 0) 90px), var(--coluna);
+    }
+  }
+
+  /* Com a letra muito aumentada, uma palavra pode não caber na caixa: ela quebra, em vez de sair da tela. */
+  .dominio-terminal {
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 26px;
+    padding: 14px 22px;
+    background: rgb(11 10 12 / 0.95);
+    border: 1px solid var(--linha);
+    color: var(--texto);
+    font: 500 1rem/1.85 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .dominio-linha {
+    display: grid;
+    grid-template-columns: 2ch minmax(0, 1fr);
+  }
+  .dominio-posse {
+    color: var(--verde);
+  }
+  .dominio-sinal svg {
+    width: 1em;
+    height: 1em;
+    margin: 0.42em 0 0 -0.14em;
+  }
+
+  /* Se a linha quebra, o segundo trecho continua embaixo, e o cursor vai junto. */
+  .dominio-trecho {
+    position: relative;
+    display: inline-block;
+    white-space: break-spaces;
+  }
+  .dominio-trecho > span {
+    display: block;
+  }
+  /* O cursor é uma faixa do tamanho do trecho mais um caractere, cortada numa janela de 1ch. A janela anda, a
+     faixa não. */
+  .dominio-trecho::after {
+    content: "";
+    position: absolute;
+    inset: 0.3em -1ch 0.25em 0;
+    background: var(--texto-forte);
+    clip-path: inset(0 calc(100% - 1ch) 0 0);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .dominio-valor {
+    display: inline-block;
+  }
+
+  @media (max-width: 760px) {
+    .dominio-terminal {
+      width: auto;
+      margin-top: 20px;
+      padding: 12px 16px;
+      font-size: 0.875rem;
+      line-height: 1.7;
+    }
+    /* Aqui a resposta quebra em duas linhas, e o ponto ficaria solto. */
+    .dominio-ponto {
+      display: none;
+    }
+    .dominio-posse {
+      margin-top: 4px;
+    }
+    .dominio-posse .dominio-valor {
+      display: block;
+    }
+  }
+  @media (max-width: 379px) {
+    .dominio-terminal {
+      padding-inline: 12px;
+      font-size: 0.8125rem;
+    }
+  }
+
+  /* Antes de a linha se digitar. Só existe com JavaScript e movimento liberado. */
+  .viva .dominio:not(.dominio-visto) .dominio-trecho > span {
+    clip-path: inset(0 100% 0 0);
+  }
+  .viva .dominio:not(.dominio-visto) .dominio-trecho:first-child::after {
+    opacity: 1;
+  }
+  .viva .dominio:not(.dominio-visto) .dominio-posse {
+    opacity: 0;
+  }
+  /* Se o código não chegar, o texto aparece assim mesmo. */
+  .viva .dominio:not(.dominio-visto, .dominio-montado) :is(.dominio-trecho > span, .dominio-posse) {
+    animation: dominio-socorro 1ms step-end 6s forwards;
+  }
+
+  /* A digitação, contada de quando o terminal fica inteiro na tela: as 40 letras em 420 ms, a partir de 40
+     ms, com o cursor aceso junto. O cursor pisca uma vez. Aos 600 ms o visto se desenha, e aos 700 ms a
+     resposta aparece. Tudo acaba em 0,9 s. */
+  .dominio-trecho {
+    --dura: calc(var(--letras) * 10.5ms);
+    --espera: calc(40ms + var(--antes) * 10.5ms);
+  }
+  .dominio-digita .dominio-trecho > span {
+    animation: dominio-abre var(--dura) steps(var(--letras)) var(--espera) backwards;
+  }
+  .dominio-digita .dominio-trecho::after {
+    clip-path: inset(0 0 0 calc(var(--letras) * 1ch));
+    animation: dominio-cursor-anda var(--dura) steps(var(--letras)) var(--espera) backwards, dominio-cursor-aceso var(--dura) step-end var(--espera) backwards;
+  }
+  .dominio-digita .dominio-trecho:last-child::after {
+    animation: dominio-cursor-anda var(--dura) steps(var(--letras)) var(--espera) backwards, dominio-cursor-aceso var(--dura) step-end var(--espera), dominio-cursor-pisca 140ms step-end 460ms;
+  }
+  /* O traço do visto só anda para a direita, então o recorte parece desenho. */
+  .dominio-digita .dominio-sinal svg {
+    animation: dominio-abre 260ms var(--vai) 600ms backwards;
+  }
+  .dominio-digita .dominio-resposta {
+    animation: dominio-aparece 160ms var(--sai) 700ms backwards;
+  }
+}
+
+@keyframes dominio-abre {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes dominio-cursor-anda {
+  from {
+    clip-path: inset(0 calc(var(--letras) * 1ch) 0 0);
+  }
+}
+@keyframes dominio-cursor-aceso {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dominio-cursor-pisca {
+  0% {
+    opacity: 1;
+  }
+  36% {
+    opacity: 0;
+  }
+  68%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes dominio-aparece {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dominio-socorro {
+  to {
+    opacity: 1;
+    clip-path: none;
+  }
+}
